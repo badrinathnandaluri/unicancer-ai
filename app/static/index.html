@@ -3,33 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UNICANCER AI · Detection</title>
+<title>UNICANCER AI · Multi-modal breast cancer evidence</title>
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#5d6675; --line:#dfe3ea;
-          --tumor:#b4372f; --normal:#2f6f9f; --warn-bg:#fff6e0; --warn:#7a5600; --ok:#2e7d4f; }
+          --tumor:#b4372f; --normal:#2f6f9f; --warn-bg:#fff6e0; --warn:#7a5600; --ok:#2e7d4f; --grey:#8a93a3; }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.5 system-ui, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
-  header { background:#1d2330; color:#fff; padding:14px 24px; display:flex; align-items:baseline; gap:18px; flex-wrap:wrap; }
+  header { background:#1d2330; color:#fff; padding:12px 24px; display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
   header h1 { font-size:19px; margin:0; letter-spacing:.3px; }
   header .ver { color:#aab3c2; font-size:13px; }
-  nav { display:flex; gap:4px; margin-left:auto; }
-  nav button { background:none; border:0; color:#cfd6e2; padding:6px 12px; border-radius:6px; cursor:pointer; font:inherit; }
+  nav { display:flex; gap:2px; margin-left:auto; flex-wrap:wrap; }
+  nav button { background:none; border:0; color:#cfd6e2; padding:6px 11px; border-radius:6px; cursor:pointer; font:inherit; font-size:14px; }
   nav button.on, nav button:hover { background:#343c4d; color:#fff; }
   .banner { background:var(--warn-bg); color:var(--warn); padding:9px 24px; font-size:13.5px; border-bottom:1px solid #f0dfb0; }
-  main { max-width:1180px; margin:0 auto; padding:20px 24px 60px; }
+  main { max-width:1200px; margin:0 auto; padding:20px 24px 60px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
   h2 { font-size:17px; margin:0 0 10px; } h3 { font-size:15px; margin:14px 0 6px; }
   .muted { color:var(--muted); font-size:13.5px; }
-  .grid { display:grid; grid-template-columns: 340px 1fr; gap:16px; align-items:start; }
-  @media (max-width:860px) { .grid { grid-template-columns:1fr; } }
-  .list { max-height:70vh; overflow:auto; border:1px solid var(--line); border-radius:8px; }
-  .row { padding:8px 12px; border-bottom:1px solid var(--line); cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
+  .grid { display:grid; grid-template-columns: 320px 1fr; gap:16px; align-items:start; }
+  .two { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  @media (max-width:900px) { .grid, .two { grid-template-columns:1fr; } }
+  .list { max-height:66vh; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  .row { padding:7px 12px; border-bottom:1px solid var(--line); cursor:pointer; display:flex; justify-content:space-between; gap:8px; }
   .row:hover { background:#f0f3f8; } .row.sel { background:#e4ecf7; }
-  .row .id { font-family:ui-monospace, Consolas, monospace; font-size:13px; }
+  .row .id { font-family:ui-monospace, Consolas, monospace; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; }
   .tag { font-size:11.5px; padding:1px 7px; border-radius:10px; background:#eef1f5; color:var(--muted); white-space:nowrap; }
-  select, input[type=text] { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; }
+  .tag.ok { background:#e3f2e8; color:var(--ok); } .tag.weak { background:#fff3d6; color:var(--warn); } .tag.no { background:#f9e3e1; color:var(--tumor); }
+  select, input[type=text], input[type=number] { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
   .btn { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid #2f3a4f; background:#2f3a4f; color:#fff; cursor:pointer; }
   .btn.ghost { background:#fff; color:#2f3a4f; }
+  .btn.small { padding:3px 9px; font-size:13px; }
   .verdict { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
   .verdict .call { font-size:22px; font-weight:650; }
   .meter { position:relative; height:16px; border-radius:8px; background:linear-gradient(90deg, var(--normal), #ddd 50%, var(--tumor)); width:320px; max-width:100%; }
@@ -38,7 +41,7 @@
   .contrib { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
   @media (max-width:700px) { .contrib { grid-template-columns:1fr; } }
   table { border-collapse:collapse; width:100%; font-size:13.5px; }
-  td, th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; }
+  td, th { padding:4px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
   th { color:var(--muted); font-weight:600; }
   .bar { height:10px; border-radius:3px; display:inline-block; vertical-align:middle; }
   .truth { margin-top:12px; padding:10px 12px; border-radius:8px; background:#f1f4f8; }
@@ -46,231 +49,55 @@
   ul.cav { margin:6px 0 0; padding-left:18px; font-size:13.5px; color:var(--muted); }
   .md table { margin:8px 0 14px; } .md h1 { font-size:18px; } .md h2 { font-size:16px; margin-top:18px; }
   .md code { background:#eef1f5; padding:0 4px; border-radius:4px; }
-  .drop { border:2px dashed var(--line); border-radius:10px; padding:26px; text-align:center; color:var(--muted); }
+  .drop { border:2px dashed var(--line); border-radius:10px; padding:22px; text-align:center; color:var(--muted); }
   .drop.over { border-color:var(--normal); background:#eef5fb; }
   .err { color:var(--tumor); white-space:pre-wrap; }
-  .hidden { display:none; }
+  .hidden { display:none !important; }
   .stats { display:flex; gap:12px; flex-wrap:wrap; }
-  .stat { border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-width:150px; }
+  .stat { border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-width:150px; flex:1; }
   .stat b { display:block; font-size:18px; }
+  .pipeline { display:grid; grid-template-columns: repeat(5, 1fr); gap:10px; }
+  @media (max-width:900px) { .pipeline { grid-template-columns:1fr 1fr; } }
+  .stage { border:1px solid var(--line); border-radius:10px; padding:12px; background:#fbfcfd; }
+  .stage h4 { margin:0 0 4px; font-size:14.5px; } .stage p { margin:4px 0; font-size:13px; color:var(--muted); }
+  .wf { margin-top:8px; }
+  .wf-row { display:grid; grid-template-columns: 220px 1fr 110px; gap:10px; align-items:center; padding:5px 0; border-bottom:1px dashed var(--line); font-size:13.5px; }
+  .wf-track { position:relative; height:18px; background:#f1f4f8; border-radius:4px; }
+  .wf-mid { position:absolute; left:50%; top:-3px; bottom:-3px; width:1px; background:#9aa3b2; }
+  .wf-seg { position:absolute; top:3px; height:12px; border-radius:3px; }
+  .wf-dot { position:absolute; top:1px; width:4px; height:16px; background:#111; border-radius:2px; }
+  .post { font-size:30px; font-weight:700; }
+  img.us { max-width:100%; border-radius:8px; border:1px solid var(--line); }
+  .formgrid { display:grid; grid-template-columns: 1fr 1fr; gap:6px 14px; }
+  .formgrid label { font-size:13px; color:var(--muted); display:flex; flex-direction:column; gap:2px; }
+  @media (max-width:700px) { .formgrid { grid-template-columns:1fr; } }
+  .pill { display:inline-block; padding:2px 10px; border-radius:12px; font-size:12.5px; border:1px solid var(--line); margin:2px 4px 2px 0; }
 </style>
 </head>
 <body>
 <header>
-  <h1>UNICANCER AI</h1><span class="ver" id="ver">Detection module</span>
-  <nav>
-    <button data-tab="cases" class="on">Cases</button>
-    <button data-tab="upload">Upload</button>
+  <h1>UNICANCER AI</h1><span class="ver" id="ver">Multi-modal breast cancer evidence · research prototype</span>
+  <nav id="nav">
+    <button data-tab="overview" class="on">Overview</button>
+    <button data-tab="workup">Person work-up</button>
+    <button data-tab="us">Ultrasound</button>
+    <button data-tab="rna">Tissue RNA</button>
+    <button data-tab="nodes">Lymph nodes</button>
+    <button data-tab="blood">Blood</button>
     <button data-tab="evidence">Evidence</button>
-    <button data-tab="about">About the model</button>
   </nav>
 </header>
-<div class="banner"><b>Research prototype, not for diagnosis.</b> The model tells whether a breast tissue sample's gene expression looks like
-  <i>tumor tissue</i> or <i>normal tissue</i>. It does not tell whether a person has cancer.</div>
-
+<div class="banner"><b>Research prototype, not for diagnosis.</b> Every number comes from public datasets the models never trained on,
+  and each limit is shown next to it. Decisions about a real person belong to clinicians.</div>
 <main>
-<!-- CASES -->
-<section id="tab-cases">
-  <div class="grid">
-    <div class="card">
-      <h2>Held-out cases</h2>
-      <p class="muted">None of these samples were used in training. They come from a different lab (GEO GSE58135) and from healthy GTEx donors.
-        The true label stays hidden until you reveal it.</p>
-      <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap">
-        <select id="f-src"><option value="">All sources</option></select>
-        <input id="f-q" type="text" placeholder="Search ID" style="flex:1; min-width:100px">
-      </div>
-      <div class="list" id="case-list"></div>
-      <p class="muted" id="case-count"></p>
-    </div>
-    <div id="case-view"><div class="card muted">Pick a case on the left.</div></div>
-  </div>
-</section>
-
-<!-- UPLOAD -->
-<section id="tab-upload" class="hidden">
-  <div class="card">
-    <h2>Score your own sample</h2>
-    <p class="muted">A text file (CSV or TSV) with one row per gene: the first column is the gene (Ensembl ID, gene symbol or NCBI GeneID) and a numeric column holds
-      <b>TPM</b> from bulk RNA-seq of breast tissue. If the file has several sample columns, pick one. The file is read in your browser and only gene–value pairs are sent to the local server.</p>
-    <div class="drop" id="drop">Drop a file here or <input type="file" id="file" accept=".csv,.tsv,.txt"></div>
-    <p class="muted">No file at hand? <a href="/api/sample-upload" download="example_healthy_mammoplasty_tpm.tsv">Download an example</a> (a healthy breast-reduction sample from GSE58135).</p>
-    <div id="up-cols" class="hidden" style="margin-top:10px">Sample column: <select id="up-col"></select> <button class="btn" id="up-go">Score</button></div>
-    <div id="up-msg" class="muted" style="margin-top:8px"></div>
-  </div>
-  <div id="up-result"></div>
-</section>
-
-<!-- EVIDENCE -->
-<section id="tab-evidence" class="hidden">
-  <div class="card"><h2>How well does it work?</h2>
-    <p class="muted">The result files are shown as written by the experiment scripts. Nothing here is typed in by hand.</p>
-    <div style="display:flex; gap:8px"><button class="btn" data-ev="external">External test (GSE58135)</button>
-      <button class="btn ghost" data-ev="healthy">TCGA + GTEx healthy donors</button></div>
-  </div>
-  <div class="card md" id="ev-body"></div>
-</section>
-
-<!-- ABOUT -->
-<section id="tab-about" class="hidden"><div class="card" id="about"></div></section>
+<section id="tab-overview"></section>
+<section id="tab-workup" class="hidden"></section>
+<section id="tab-us" class="hidden"></section>
+<section id="tab-rna" class="hidden"></section>
+<section id="tab-nodes" class="hidden"></section>
+<section id="tab-blood" class="hidden"></section>
+<section id="tab-evidence" class="hidden"></section>
 </main>
-
-<script>
-const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pct = p => (100*p).toFixed(1) + '%';
-let CASES = [], INFO = null;
-
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  ['cases','upload','evidence','about'].forEach(t => $('#tab-'+t).classList.toggle('hidden', t !== b.dataset.tab));
-  if (b.dataset.tab === 'evidence' && !$('#ev-body').innerHTML) loadEvidence('external');
-});
-
-async function api(url, opt) {
-  const r = await fetch(url, opt);
-  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch(e) {} throw new Error(m); }
-  return r.headers.get('content-type').includes('json') ? r.json() : r.text();
-}
-
-// ---------- result rendering (shared by cases and upload)
-function renderResult(pred, extra='') {
-  const p = pred.probs[1], ex = pred.explanation, tumor = p >= ex.threshold;
-  const maxAbs = Math.max(...ex.toward_tumor.map(r => Math.abs(r.contribution)), ...ex.toward_normal.map(r => Math.abs(r.contribution)));
-  const tbl = (rows, color) => `<table><tr><th>Gene</th><th>log2 TPM</th><th>Push</th></tr>` + rows.map(r =>
-    `<tr title="${esc(r.ensembl)} · ${esc(r.direction_in_model)}"><td>${esc(r.gene)}</td><td>${r.log2_tpm}</td>
-     <td><span class="bar" style="width:${Math.max(2, 120*Math.abs(r.contribution)/maxAbs)}px;background:${color}"></span> ${r.contribution.toFixed(2)}</td></tr>`).join('') + `</table>`;
-  const inp = ex.input && ex.input.genes_given ? `<p class="muted">Genes received ${ex.input.genes_given}, matched ${ex.input.genes_matched}
-      (${pct(ex.input.coverage_all)} of the gene table; ${pct(ex.input.coverage_model_genes)} of the model's genes; ${ex.input.imputed_model_genes} filled with the training median).</p>` : '';
-  return `<div class="card">
-    <div class="verdict">
-      <div><div class="muted">Model call</div><div class="call" style="color:${tumor ? 'var(--tumor)' : 'var(--normal)'}">${tumor ? 'Looks like tumor tissue' : 'Looks like normal tissue'}</div></div>
-      <div><div class="muted">Tumor-tissue score ${pct(p)} (call at ≥ ${pct(ex.threshold)})</div>
-        <div class="meter"><div class="pin" style="left:calc(${(100*p).toFixed(2)}% - 2px)"></div><span class="half">0.5</span></div></div>
-    </div>${extra}${inp}
-  </div>
-  <div class="card"><h2>Why: the genes that moved this sample's score</h2>
-    <p class="muted">${esc(ex.method)}. Logit = ${ex.logit} (intercept ${ex.intercept}). Hover a gene for its Ensembl ID.</p>
-    <div class="contrib"><div><h3 style="color:var(--tumor)">Toward tumor</h3>${tbl(ex.toward_tumor, 'var(--tumor)')}</div>
-      <div><h3 style="color:var(--normal)">Toward normal</h3>${tbl(ex.toward_normal, 'var(--normal)')}</div></div>
-  </div>
-  <div class="card"><h2>Limits</h2><ul class="cav">${pred.caveats.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
-    <p class="muted">Model ${esc(pred.model_version)}</p></div>`;
-}
-
-// ---------- cases
-function drawList() {
-  const src = $('#f-src').value, q = $('#f-q').value.trim().toLowerCase();
-  const shown = CASES.filter(c => (!src || c.source === src) && (!q || c.id.toLowerCase().includes(q)));
-  $('#case-list').innerHTML = shown.map(c => `<div class="row" data-id="${esc(c.id)}"><span class="id">${esc(c.id)}</span>
-    <span class="tag">${c.source.startsWith('GTEx') ? 'GTEx' : 'GSE58135'}</span></div>`).join('');
-  $('#case-count').textContent = `${shown.length} of ${CASES.length} cases`;
-  document.querySelectorAll('#case-list .row').forEach(r => r.onclick = () => openCase(r.dataset.id, r));
-}
-
-async function openCase(id, rowEl) {
-  document.querySelectorAll('#case-list .row').forEach(r => r.classList.toggle('sel', r === rowEl));
-  $('#case-view').innerHTML = '<div class="card muted">Scoring…</div>';
-  try {
-    const d = await api('/api/cases/' + encodeURIComponent(id));
-    const pred = d.result.predictions[0], t = d.result.truth, called = pred.probs[1] >= pred.explanation.threshold;
-    const head = `<p class="muted" style="margin-top:12px">Case <b>${esc(id)}</b> · ${esc(d.case.source)}</p>
-      <button class="btn ghost" id="reveal">Reveal true label</button>
-      <div class="truth hidden" id="truth">True label: <b>${esc(t.desc)}</b>${d.case.note ? ` <span class="muted">(${esc(d.case.note)})</span>` : ''}<br>
-        ${called === t.is_tumor ? '<span class="right">The model was right.</span>' : '<span class="wrong">The model was wrong on this case.</span>'}
-        ${!t.is_tumor && t.group.startsWith('adjacent') ? '<span class="muted"> Normal tissue taken beside a tumor can carry tumor-like signals; this is where most errors happen.</span>' : ''}</div>`;
-    $('#case-view').innerHTML = renderResult(pred, head);
-    $('#reveal').onclick = () => { $('#truth').classList.remove('hidden'); $('#reveal').remove(); };
-  } catch (e) { $('#case-view').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
-}
-
-// ---------- upload
-let TABLE = null;
-function parseTable(text) {
-  const lines = text.split(/\r?\n/).filter(l => l.trim());
-  const sep = (lines[0].match(/\t/g) || []).length >= (lines[0].match(/,/g) || []).length ? '\t' : ',';
-  const split = l => l.split(sep).map(x => x.trim().replace(/^"|"$/g, ''));
-  const header = split(lines[0]);
-  const rows = lines.slice(1).map(split);
-  const numericCols = header.map((h, j) => j).filter(j => j > 0 && rows.slice(0, 50).every(r => r[j] !== undefined && r[j] !== '' && !isNaN(+r[j])));
-  return { header, rows, numericCols };
-}
-async function readFile(f) {
-  $('#up-msg').textContent = 'Reading ' + f.name + '…'; $('#up-result').innerHTML = '';
-  try {
-    TABLE = parseTable(await f.text());
-    if (!TABLE.numericCols.length) throw new Error('No numeric column found after the gene column.');
-    $('#up-col').innerHTML = TABLE.numericCols.map(j => `<option value="${j}">${esc(TABLE.header[j])}</option>`).join('');
-    $('#up-cols').classList.remove('hidden');
-    $('#up-msg').textContent = `${TABLE.rows.length} genes, ${TABLE.numericCols.length} sample column(s).`;
-    if (TABLE.numericCols.length === 1) score();
-  } catch (e) { $('#up-msg').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
-}
-async function score() {
-  const j = +$('#up-col').value, genes = {};
-  TABLE.rows.forEach(r => { if (r[0] && r[j] !== undefined && r[j] !== '') genes[r[0]] = +r[j]; });
-  $('#up-result').innerHTML = '<div class="card muted">Scoring…</div>';
-  try {
-    const res = await api('/api/predict', { method:'POST', headers:{'content-type':'application/json'},
-      body: JSON.stringify({ sample_name: TABLE.header[j], genes }) });
-    $('#up-result').innerHTML = renderResult(res.predictions[0], `<p class="muted" style="margin-top:12px">Sample <b>${esc(TABLE.header[j])}</b></p>`);
-  } catch (e) { $('#up-result').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
-}
-$('#file').onchange = e => e.target.files[0] && readFile(e.target.files[0]);
-$('#up-go').onclick = score;
-const drop = $('#drop');
-drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); };
-
-// ---------- evidence (minimal markdown: headings, tables, paragraphs, lists)
-function md(text) {
-  const inline = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-  const out = [], L = text.split(/\r?\n/);
-  for (let i = 0; i < L.length; i++) {
-    const l = L[i];
-    if (/^\s*\|/.test(l)) {
-      const rows = []; while (i < L.length && /^\s*\|/.test(L[i])) rows.push(L[i++]); i--;
-      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-      const body = rows.filter(r => !/^\s*\|[\s\-:|]+\|\s*$/.test(r));
-      out.push('<table>' + body.map((r, k) => '<tr>' + cells(r).map(c => k ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join('') + '</tr>').join('') + '</table>');
-    } else if (/^#{1,4}\s/.test(l)) { const n = Math.min(l.match(/^#+/)[0].length + 1, 4); out.push(`<h${n}>${inline(l.replace(/^#+\s*/, ''))}</h${n}>`); }
-    else if (/^\s*[-*]\s/.test(l)) out.push(`<li>${inline(l.replace(/^\s*[-*]\s/, ''))}</li>`);
-    else if (l.trim()) out.push(`<p>${inline(l)}</p>`);
-  }
-  return out.join('\n');
-}
-async function loadEvidence(name) {
-  document.querySelectorAll('[data-ev]').forEach(b => b.classList.toggle('ghost', b.dataset.ev !== name));
-  $('#ev-body').innerHTML = md(await api('/api/evidence/' + name));
-}
-document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => loadEvidence(b.dataset.ev));
-
-// ---------- start
-(async () => {
-  INFO = await api('/api/info');
-  $('#ver').textContent = `Detection module · ${INFO.version}`;
-  const ev = INFO.evidence.external_gse58135;
-  $('#about').innerHTML = `<h2>About the detection model</h2>
-    <div class="stats">
-      <div class="stat"><span class="muted">Trained on</span><b>${INFO.n_train.tumor} + ${INFO.n_train.normal}</b><span class="muted">TCGA tumor + normal samples</span></div>
-      <div class="stat"><span class="muted">Genes used</span><b>${INFO.n_model_genes}</b><span class="muted">most variable, of ${INFO.n_gene_table}</span></div>
-      <div class="stat"><span class="muted">Other lab: tumors found</span><b>${ev.tumors_called_cancer}</b><span class="muted">AUC vs adjacent ${ev.auc_tumor_vs_adjacent}</span></div>
-      <div class="stat"><span class="muted">False alarms</span><b>${ev.adjacent_called_cancer}</b><span class="muted">adjacent normal; healthy ${ev.healthy_called_cancer}, GTEx ${INFO.evidence.gtex_healthy_called_cancer}</span></div>
-    </div>
-    <h3>What it is</h3>
-    <p>Logistic regression (L2, class-balanced) on log2 TPM of the ${INFO.n_model_genes} most variable protein-coding genes, standardised with TCGA statistics.
-      Trained on TCGA-BRCA primary tumors vs the normal tissue taken beside them (female patients, UCSC Toil processing).
-      Each sample's TPM is renormalised over the model's ${INFO.n_gene_table}-gene table before scoring, so different gene annotations line up.</p>
-    <h3>What it is not</h3>
-    <p>It is not a cancer screening test. Its training "normal" samples come from people who had cancer. It has seen only breast tissue and bulk RNA-seq.
-      The score is a model output, not a calibrated risk. Internal accuracy (AUC ${INFO.evidence.internal_tcga_auc}) is near-perfect because tumor and normal tissue differ strongly; the external test is the honest number.</p>
-    <p class="muted">Model trained ${esc(INFO.trained_on)} · ${esc(INFO.version)}</p>`;
-  CASES = await api('/api/cases');
-  [...new Set(CASES.map(c => c.source))].forEach(s => $('#f-src').insertAdjacentHTML('beforeend', `<option>${esc(s)}</option>`));
-  $('#f-src').onchange = $('#f-q').oninput = drawList;
-  drawList();
-})().catch(e => { $('#case-view').innerHTML = `<div class="card err">Could not reach the server: ${esc(e.message)}</div>`; });
-</script>
+<script src="/static/app.js"></script>
 </body>
 </html>

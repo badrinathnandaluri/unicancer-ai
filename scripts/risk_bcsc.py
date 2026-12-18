@@ -122,7 +122,9 @@ def main():
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
     joblib.dump({"model": m, "encoder": enc, "feats": FEATS, "labels": LABELS, "names": NAMES, "version": "risk-bcsc-v1",
-                 "test_auc": auc, "calibration": cal, "base_rate_per_1000": obs_total * 1000}, MODEL, compress=3)
+                 "test_auc": auc, "auc_age_only": auc_age, "calibration": cal, "base_rate_per_1000": obs_total * 1000,
+                 "col_names": list(names), "col_mean": (Xtr * tr["count"].values[:, None]).sum(0) / tr["count"].sum(),
+                 "levels": {f: sorted(int(v) for v in d[f].unique()) for f in FEATS}}, MODEL, compress=3)
     P("wrote", OUT, MODEL)
 
 

@@ -177,6 +177,22 @@ def main():
           "- Research baseline, not clinical validation.", "", f"Runtime {time.time()-T0:.0f} s. Script: scripts/slides_camelyon.py."]
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write("\n".join(L) + "\n")
+    # app data: leave-one-hospital-out ABMIL scores for every slide (each from a model that never saw its hospital)
+    import json
+    s = scores["ABMIL"]
+    per = [roc_auc_score(y_all[(cen == c) & use], s[(cen == c) & use]) for c in np.unique(cen)]
+    demo = {"description": "Lymph-node whole slides from 5 Dutch hospitals (CAMELYON17). Each slide was scored by an attention-MIL model "
+                           "trained on the other four hospitals only. 'Metastasis' = micro- or macro-metastasis; ITC = isolated tumour cells.",
+            "summary": [{"name": "Slide AUC, pooled", "value": f"{roc_auc_score(y_all[use], s[use]):.3f}", "note": "metastasis vs negative"},
+                        {"name": "Worst hospital", "value": f"{min(per):.3f}", "note": "AUC on a hospital never seen"},
+                        {"name": "Patient AUC", "value": f"{roc_auc_score(pt.y, pt['ABMIL']):.3f}", "note": "any node positive"},
+                        {"name": "Macro / micro found", "value": f"{(s[lab=='macro']>=.5).mean():.0%} / {(s[lab=='micro']>=.5).mean():.0%}", "note": "at p ≥ 0.5"}],
+            "slides": [{"slide": str(d["slide"][i]), "center": int(cen[i]), "label": str(lab[i]), "score": round(float(s[i]), 4)} for i in range(len(lab))],
+            "caveats": ["These are lymph nodes of women already diagnosed with breast cancer: the question is spread (staging), not first diagnosis.",
+                        "Five hospitals in one country. Micro-metastases (under 2 mm) are much harder than macro-metastases.",
+                        "Research prototype, not a diagnosis."]}
+    with open("D:/git practice/unicancer-ai/app/data/slides_demo.json", "w") as fh:
+        json.dump(demo, fh)
     P("wrote", OUT)
 
 

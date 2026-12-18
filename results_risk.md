@@ -85,4 +85,4 @@ This gives the **pre-test probability** for a woman before any test result: bloo
 
 Codes verified against the BCSC data dictionary (https://www.bcsc-research.org/datasets/rfdataset/dataset). Citation: Barlow WE et al. Prospective breast cancer risk prediction model for women undergoing screening mammography. J Natl Cancer Inst 2006;98:1204-1214. Data collection and sharing was supported by the National Cancer Institute-funded Breast Cancer Surveillance Consortium (HHSN261201100031C); http://www.bcsc-research.org/.
 
-Runtime 14 s. Script: scripts/risk_bcsc.py.
+Runtime 6 s. Script: scripts/risk_bcsc.py.

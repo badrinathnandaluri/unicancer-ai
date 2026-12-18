@@ -1,0 +1,44 @@
+{
+ "tissue_rna": {
+  "a": 0.8206774328034658,
+  "b": -0.870887474934096,
+  "cap_log10": 1.9242792860618816,
+  "n_pos": 84,
+  "n_neg": 136,
+  "source": "GSE58135 tissue + GTEx healthy breast (external)",
+  "title": "Tissue RNA (biopsy sample)",
+  "level": "tissue",
+  "reliability": [
+   {
+    "quintile": 1,
+    "n": 44,
+    "mean_pred_balanced": 0.012,
+    "observed_balanced": 0.0
+   },
+   {
+    "quintile": 2,
+    "n": 44,
+    "mean_pred_balanced": 0.012,
+    "observed_balanced": 0.0
+   },
+   {
+    "quintile": 3,
+    "n": 44,
+    "mean_pred_balanced": 0.033,
+    "observed_balanced": 0.036
+   },
+   {
+    "quintile": 4,
+    "n": 44,
+    "mean_pred_balanced": 0.906,
+    "observed_balanced": 0.927
+   },
+   {
+    "quintile": 5,
+    "n": 44,
+    "mean_pred_balanced": 0.988,
+    "observed_balanced": 1.0
+   }
+  ]
+ }
+}
