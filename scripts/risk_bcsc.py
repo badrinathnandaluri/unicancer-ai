@@ -114,7 +114,11 @@ def main():
               "## Caveats",
               "- US screening population 1996-2002 era data; risk levels may differ in India or today.",
               "- Ages 35-84 only. Factors are coded in groups; 'unknown' is a level.",
-              "- Research baseline, not clinical validation.", "", f"Runtime {time.time()-t0:.0f} s. Script: scripts/risk_bcsc.py."]
+              "- Research baseline, not clinical validation.", "",
+              "Codes verified against the BCSC data dictionary (https://www.bcsc-research.org/datasets/rfdataset/dataset). "
+              "Citation: Barlow WE et al. Prospective breast cancer risk prediction model for women undergoing screening mammography. "
+              "J Natl Cancer Inst 2006;98:1204-1214. Data collection and sharing was supported by the National Cancer Institute-funded "
+              "Breast Cancer Surveillance Consortium (HHSN261201100031C); http://www.bcsc-research.org/.", "", f"Runtime {time.time()-t0:.0f} s. Script: scripts/risk_bcsc.py."]
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines) + "\n")
     joblib.dump({"model": m, "encoder": enc, "feats": FEATS, "labels": LABELS, "names": NAMES, "version": "risk-bcsc-v1",

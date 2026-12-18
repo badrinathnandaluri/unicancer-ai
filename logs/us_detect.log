@@ -1,0 +1,16 @@
+U0 clusters 607 for 780 images; 315 images in multi-image clusters; mixed-label clusters 8
+cancer vs no cancer (malignant vs benign+normal) 1.0 0.894 0.926
+cancer vs no cancer (malignant vs benign+normal) 10.0 0.894 0.927
+cancer vs no cancer (malignant vs benign+normal) 100.0 0.893 0.926
+cancer vs no cancer (malignant vs benign+normal) 1000.0 0.884 0.914
+malignant vs benign (lesions only) 1.0 0.897 0.937
+malignant vs benign (lesions only) 10.0 0.9 0.936
+malignant vs benign (lesions only) 100.0 0.903 0.935
+malignant vs benign (lesions only) 1000.0 0.896 0.92
+abnormal vs normal 1.0 0.923 0.96
+abnormal vs normal 10.0 0.926 0.959
+abnormal vs normal 100.0 0.928 0.957
+abnormal vs normal 1000.0 0.922 0.946
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+U3 pointing 0.245 baseline 0.1 energy 0.172
+wrote D:/git practice/unicancer-ai/results_ultrasound.md D:/git practice/unicancer-ai/app/models/ultrasound_v1.joblib

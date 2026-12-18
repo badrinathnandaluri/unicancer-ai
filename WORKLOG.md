@@ -44,6 +44,33 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
 - Wrote `app/fusion.py`: likelihood-ratio evidence fusion with pre-test presets (screening 0.5%, symptomatic 5%, study 50%). Each LR is capped at log10 of the smaller validation class. The output is a waterfall explanation.
 - Wrote `scripts/blood_mirna.py` (experiments E1–E5, output `results_blood.md`). The first run failed on platform-table parsing; fixed and re-running.
 
+- **BLOOD RESULT (results_blood.md): GSE73002 cancer vs non-cancer AUC 1.000 is a site/batch artifact.**
+  - PC1 alone gives AUC 0.958.
+  - Benign breast disease and prostate disease (hospital non-cancer) are 100% called cancer, and a site classifier reaches AUC 1.000.
+  - The authors' TR→TS split gives AUC 0.506; their cancers in TR vs TS are separable at 1.000, so they are different batches.
+  - The honest within-hospital signal is BC vs BBD: AUC 0.699 (BBD n = 54).
+  - **Decision:** do not ship a GSE73002 cancer-vs-healthy blood test. Look at GSE211692 for controls collected the same way.
+- **Helper agent report: slides and risk data** (files copied to `H:\unicancer-data\camelyon`, `bcsc`, `coimbra`).
+  - CAMELYON in HF Dearcat/CPathPatchFeature: `camelyon/chief/pt_files` holds C17 `patient_XXX_node_Y` (494 files, 8.25 GB) and C16 as `slide_1..399`, an inferred mapping in the reference.csv row order (unconfirmed). r50 keeps the original names.
+  - C17 `stages.csv` gives labels and centre: centres 0–4 are blocks of 20 patients. Slide labels: negative 318, itc 36, micro 59, macro 87.
+  - C16 `reference.csv` has a center column (0 / 1).
+  - BCSC Risk Estimation v1: 2,392,998 mammograms, 11,638 cancers in 1 year, aggregated with counts, training flag. No registration needed.
+  - Coimbra: 116 people, routine blood (64 cancer / 52 healthy).
+  - GSE211692: 675 BC, 5,643 no-cancer, 31 BBD, with sex and age; processed matrix 220 MB.
+  - GSE27562: PBMC expression, 161 samples.
+  - DELFI is controlled access.
+- **Helper agent report: imaging.**
+  - Ultrasound, all direct downloads:
+    - BUSI (HF mirror `gymprathap/Breast-Cancer-Ultrasound-Images-Dataset`, 204 MB): 133 normal, 437 benign, 210 malignant; about 19% duplicates; no patient ids; calipers and text burned in.
+    - BrEaST-Lesions_USG (TCIA, 70 MB): 256 patients, 154 benign, 98 malignant, 4 normal.
+    - BUS-BRA (Zenodo, 134 MB): 1,064 patients, benign and malignant, 4 scanners.
+    - BUS-UCLM needs a browser (Mendeley Cloudflare), so it is skipped.
+  - Mammography: DMID (figshare, TIFF 4.64 GB, 510 images, 200 normal); MIAS (Cambridge, 1.5 GB, film); CDD-CESM needs the Aspera app. VinDr HF copies breach the DUA: do not use.
+- Started the CAMELYON17 CHIEF download → `H:\unicancer-data\camelyon\c17_chief` (about 2 MB/s, roughly 1 hour). Started the GSE211692 download → `H:\unicancer-data\gse211692`.
+- Wrote `scripts/risk_bcsc.py`; not run yet.
+
 ## Next
-- Read the blood results. Decide the blood model from the confound probes, then export it into the app with LR calibration.
-- When the agents report: pick the imaging datasets (train plus external test), download, extract features, test across datasets.
+- Run the risk model (BCSC), which gives the pre-test probability.
+- Imaging: download BUSI + BrEaST + BUS-BRA, dedupe BUSI with perceptual hashes, extract CNN features, linear head plus CAM. Train on BUSI; test externally on BrEaST and BUS-BRA (malignant vs benign).
+- Blood: inspect GSE211692 metadata (collection groups, sex, age) for a fair control group.
+- Slides: CAMELYON17 leave-one-hospital-out tumor vs negative lymph node (CHIEF features, ABMIL or mean-pool).
