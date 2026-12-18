@@ -153,6 +153,27 @@ def main():
           f"| Age alone: breast cancer vs hospital benign | | {age_ben:.3f} |", ""]
     L.append("Age alone, breast cancer vs each control source: " + ", ".join(f"{s[3:]} {v:.3f}" for s, v in age_auc.items()) + ".")
     L.append("")
+    # G6 scan year as a confound: year alone, and comparisons restricted to one scan year
+    yr = md["year"].fillna("NA")
+    L += ["## G6. Scan year (array run date) as a confound", "", "| Comparison (women) | Year | n (BC vs other) | AUC within that year | AUC of scan year alone (all years) |", "|---|---|---|---|---|"]
+    for nm, OTH in [("Breast cancer vs hospital benign", BEN), ("Breast cancer vs other cancers", OC)]:
+        mm = BC | OTH
+        yy = BC[mm].values.astype(int)
+        yd = pd.get_dummies(yr[mm]).values.astype(float)
+        oof = np.zeros(mm.sum())
+        for a, b in StratifiedKFold(5, shuffle=True, random_state=0).split(yd, yy):
+            oof[b] = LogisticRegression(class_weight="balanced").fit(yd[a], yy[a]).predict_proba(yd[b])[:, 1]
+        year_auc = roc_auc_score(yy, oof)
+        for y0 in sorted(yr[mm].unique()):
+            m0 = mm & (yr == y0)
+            nb, no = int((BC & m0).sum()), int((OTH & m0).sum())
+            if nb >= 15 and no >= 15:
+                a0 = cv_auc(X[m0], BC[m0].values.astype(int))
+                L.append(f"| {nm} | {y0} | {nb} vs {no} | {a0[0]:.3f} ± {a0[1]:.3f} | {year_auc:.3f} |")
+                P("G6", nm, y0, nb, no, round(a0[0], 3), "year-only", round(year_auc, 3))
+            else:
+                L.append(f"| {nm} | {y0} | {nb} vs {no} | too few | {year_auc:.3f} |")
+    L.append("")
     # benign composition
     L.append("Hospital benign-disease women by type: " + ", ".join(f"{k} {v}" for k, v in md.loc[BEN, 'disease'].value_counts().items()) + ".")
     L += ["", f"Runtime {time.time()-T0:.0f} s. Script: scripts/blood_gse211692.py."]

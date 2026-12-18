@@ -69,8 +69,26 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
 - Started the CAMELYON17 CHIEF download → `H:\unicancer-data\camelyon\c17_chief` (about 2 MB/s, roughly 1 hour). Started the GSE211692 download → `H:\unicancer-data\gse211692`.
 - Wrote `scripts/risk_bcsc.py`; not run yet.
 
+- **Helper agent report: serum miRNA** (annotated sheet copied to `H:\unicancer-data\gse73002\GSE73002_sample_sheet_annotated.tsv`; external matrices in `H:\unicancer-data\blood_external\`).
+  - GSE73002 controls: M + NB = NCGG Biobank, elderly, both sexes, about half with dementia. XA = Yokohama Minoru Clinic, healthy women aged 35+.
+  - Cancers: NCC Biobank at −20 °C (test) or NCC Hospital at −80 °C (train). Arrays were run in different months for cases and controls.
+  - 1,376 GSE211692 arrays are byte-identical to GSE73002 arrays.
+  - The authors' own follow-up paper (Matsuzaki 2023) admits the storage confound.
+- **RISK RESULT (results_risk.md):** BCSC held-out AUC 0.639 (age alone 0.603). Calibration: expected 4.86 vs observed 4.80 per 1,000. Codes verified against the BCSC dictionary. Model at `app/models/risk_bcsc_v1.joblib`. **This becomes the pre-test probability.**
+- **BLOOD RESULT 2 (results_blood_gse255660.md):** GSE255660 is a prospective US study, serum taken after an abnormal mammogram, 58 malignant / 207 benign, same collection for both. Results:
+  - miRNA L2 LR: test AUC 0.50–0.54, CV 0.50–0.53.
+  - Top-20 selected: 0.585 / 0.578. LightGBM: 0.583 / 0.613.
+  - Age alone: 0.600 / 0.624. Shuffled-label control: 0.591.
+  - **Conclusion: once the collection confound is designed out, serum miRNA adds nothing beyond age.** The blood module will be shown as a documented negative result, not used as evidence (LR ≈ 1).
+  - The 12 + 12 "extra" sera are dilution replicates.
+- **ULTRASOUND RESULT, BUSI internal (results_ultrasound.md):**
+  - 607 duplicate clusters among 780 images.
+  - Grouped CV AUC: cancer vs no cancer 0.894 (naive 0.926 = leak); malignant vs benign 0.903; abnormal vs normal 0.928.
+  - CAM pointing game: the peak lands in the lesion mask 0.245 of the time vs a 0.100 baseline. The frozen-feature model leans on context. Consider fine-tuning.
+  - External sets are still downloading: BrEaST from TCIA (slow, about 30 KB/s), then BUS-BRA.
+
 ## Next
-- Run the risk model (BCSC), which gives the pre-test probability.
+- GSE211692 control-source analysis (running).
 - Imaging: download BUSI + BrEaST + BUS-BRA, dedupe BUSI with perceptual hashes, extract CNN features, linear head plus CAM. Train on BUSI; test externally on BrEaST and BUS-BRA (malignant vs benign).
 - Blood: inspect GSE211692 metadata (collection groups, sex, age) for a fair control group.
 - Slides: CAMELYON17 leave-one-hospital-out tumor vs negative lymph node (CHIEF features, ABMIL or mean-pool).

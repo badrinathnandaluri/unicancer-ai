@@ -1,0 +1,8 @@
+matrix header sample: ['ID_REF', 'BC0010', 'BC0011', 'BC0016'] 16191
+women 7329 miRNAs kept 2565 {'OTHER_CA': 3241, 'NC_NB': 1613, 'NC_XA': 980, 'BC': 675, 'NC_M': 530, 'BENIGN': 238, 'NC_CHC': 52}
+G1 NC_CHC 52 1.0 1.0
+G1 NC_M 530 1.0 1.0
+G1 NC_NB 1613 1.0 1.0
+G1 NC_XA 980 1.0 1.0
+G3 BC vs benign (0.9349092229484386, 0.0012811654546286233) G4 BC vs other cancers (0.9983428373349179, 0.00019797305668819623) any cancer vs benign (0.8703610913211047, 0.007941023499676028) age 0.5899346405228758
+wrote D:/git practice/unicancer-ai/results_blood_gse211692.md
