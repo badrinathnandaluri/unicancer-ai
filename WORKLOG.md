@@ -33,5 +33,17 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
 - Installed: torch, torchvision, PIL. Installing in the background: timm, lightgbm, shap, h5py.
 - Started a separate git repo for unicancer-ai (it was untracked inside the parent `D:\git practice` repo). Local commits only.
 
+- Packages: timm 1.0.32, lightgbm 4.7.0, shap 0.54.1, h5py 3.16.0 and tabulate installed and import correctly. Git repo `unicancer-ai/.git` created; first commit 6dcc001.
+- Launched 3 helper agents (web research only): serum-miRNA cohorts and confounds; breast imaging datasets with normal cases and direct download; CAMELYON16 features, BCSC risk data and Coimbra.
+- **GSE73002 downloaded:** `H:\unicancer-data\gse73002\GSE73002_series_matrix.txt.gz` (57 MB) plus `GPL18941_table.txt` (miRNA names).
+  - 4,113 sera × 2,540 miRNAs, log2, quantile-normalised by the submitters (Toray). The undetected value is the chip minimum minus 0.1.
+  - Groups: breast cancer 1,280; non-cancer 2,686; benign breast disease 54; prostate disease 93.
+  - Title prefix TR/TS is the authors' training/test split: TR = BC 74, NC 1,343, PD 93; TS = BC 1,206, NC 1,343, BBD 54.
+  - No age or sex in GEO.
+- **TCGA tissue miRNA** (`H:\unicancer-data\xena\TCGA-BRCA.mirna.tsv.gz`): 1,091 primary tumors, 104 normals and 7 metastases. This allows a paired tissue fusion test (RNA + miRNA on the same samples) if needed.
+- Wrote `app/fusion.py`: likelihood-ratio evidence fusion with pre-test presets (screening 0.5%, symptomatic 5%, study 50%). Each LR is capped at log10 of the smaller validation class. The output is a waterfall explanation.
+- Wrote `scripts/blood_mirna.py` (experiments E1–E5, output `results_blood.md`). The first run failed on platform-table parsing; fixed and re-running.
+
 ## Next
-- Research the datasets (helper agents, web only), download GSE73002 and build the blood expert.
+- Read the blood results. Decide the blood model from the confound probes, then export it into the app with LR calibration.
+- When the agents report: pick the imaging datasets (train plus external test), download, extract features, test across datasets.
