@@ -352,7 +352,8 @@ function usResult(r, head) {
       <div class="call" style="color:${mal ? 'var(--tumor)' : 'var(--normal)'}">${mal ? 'Looks malignant' : 'Does not look malignant'}</div></div>
       <div><div class="muted">Malignancy score ${pct(r.p)}</div>${meter(r.p)}</div></div>${evidenceLine(r.evidence)}<div id="us-truth"></div></div>
     <div class="card"><h2>Why: where the model looked</h2><img class="us" src="${r.explanation.heatmap}">
-      <p class="muted">${esc(r.explanation.method)}.${r.model ? ` Model: ${esc(r.model)}.` : ''}</p></div>
+      <p class="muted">${esc(r.explanation.method)}.${r.model ? ` Model: ${esc(r.model)}.` : ''}</p>
+      <p class="muted"><b>Is the map right?</b> On held-out hospitals, blurring the quarter of the lesion the map marks as most supportive weakens the call in 80% of images; blurring a random quarter does not. <a href="#" onclick="show('evidence'); loadEv('explanations'); return false;">Details</a></p></div>
     <div class="card"><h2>Limits</h2>${cav(r.caveats)}</div>`;
 }
 async function openUS(id, el) {
@@ -438,6 +439,7 @@ async function renderNodes() {
   $('#tab-nodes').innerHTML = `<div class="card"><h2>Has the cancer spread to a lymph node?</h2>
     <p>${esc(S.description)}</p><div class="stats">${S.summary.map(r => `<div class="stat"><span class="muted">${esc(r.name)}</span><b>${esc(r.value)}</b><span class="muted">${esc(r.note || '')}</span></div>`).join('')}</div></div>
     ${S.maps && Object.keys(S.maps).length ? `<div class="card"><h2>Why: where the model looked</h2><p class="muted">${esc(S.maps_note || '')}</p>
+      <p class="muted"><b>Is the map right?</b> Against pathologists' tumour outlines the model never saw, the most-attended patch is tumour in 65% of slides (100% of macro-metastases) vs 4.9% by chance; removing the top 1% of patches flips half the positive slides, removing 1% at random flips none. <a href="#" onclick="show('evidence'); loadEv('explanations'); return false;">Details</a></p>
       <select id="n-map">${Object.entries(S.maps).map(([k, v]) => `<option value="${esc(k)}">${esc(k)} · score ${pct(v.score)}</option>`).join('')}</select>
       <label class="muted"><input type="checkbox" id="n-maprev"> reveal label</label><div id="n-mapview" style="margin-top:10px"></div></div>` : ''}
     <div class="card"><h2>Every slide, scored by a model that never saw its hospital</h2>

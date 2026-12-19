@@ -34,9 +34,10 @@ Runtime 1598 s. Script: scripts/mammo_mias.py.
 ## Interpretation (written after the run)
 
 - **The whole-mammogram model does not transfer from DMID (modern digital, India) to MIAS (1990s film, UK).**
-  - AUC 0.52 at the app's upload scale; 0.56 at matched physical pixel size (`results_mammo_mias_phys.md`). Scale is not the main cause.
-  - Most normal films are called cancer (62–67%): the score has shifted wholesale on the new image type.
-  - The tile map's top tile is no better than a random tile at finding the cancer (0.18–0.25 vs 0.18–0.19).
+  - AUC 0.52 at the app's upload scale; 0.54 at matched physical pixel size (`results_mammo_mias_phys.md`; corrected run, see below). Scale is not the main cause.
+  - Most normal films are called cancer (62–74%): the score has shifted wholesale on the new image type.
+  - The tile map points only weakly at the cancer: top tile 0.25 vs 0.18 for a random tile at the upload scale, 0.39 vs 0.27 at matched scale.
+  - Correction (19 Dec, 08:25): the first matched-scale run stretched the films vertically by 1.4x (height forced to 1500 px). It reported AUC 0.56 and pointing 0.18; the corrected run gives AUC 0.54 and pointing 0.39 vs 0.27.
 - **The marked-finding model does better** (AUC 0.71, against 0.60 for the radiologist's finding type alone). Looking only at the lesion removes much of the site and film signal. This matches the ultrasound result (lesion crop 0.77 vs whole image 0.66 on unseen hospitals).
 - **Consequence for the app:**
   - The whole-image mammogram score must not be trusted on film or on other hospitals' images until a digital external test (CMMD) says otherwise.

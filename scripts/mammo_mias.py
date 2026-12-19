@@ -57,7 +57,8 @@ def load_small(img):
     sc = TARGET_H / rot.height if SCALE_MODE == "1500" else 0.25
     if not os.path.exists(p):
         os.makedirs(f"{MI}/{sub}", exist_ok=True)
-        rot.resize((int(round(rot.width * sc)), TARGET_H), Image.BOX).save(p)
+        # both sides scaled by sc (before 19 Dec 08:10 the phys mode forced the height to 1500 px, stretching films ~1.4x)
+        rot.resize((int(round(rot.width * sc)), int(round(rot.height * sc))), Image.BOX).save(p)
     return np.asarray(Image.open(p)), tr, sc, rot
 
 
@@ -69,7 +70,7 @@ def main():
     bundle = joblib.load(MD.MODEL)
     model = bundle["model"]
     net = MD.load_backbone()
-    probs, hits, base, tiles_n = {}, [], [], []
+    probs, hits, base, tiles_n, means = {}, [], [], [], {}
     roi_F, roi_y, roi_abn = [], [], []
     for k, img in enumerate(imgs):
         a, tr, sc, rot = load_small(img)
@@ -80,6 +81,7 @@ def main():
         F = np.vstack([net(torch.stack([MD.to_tensor(a[y:y + MD.TILE, x:x + MD.TILE]) for x, y in xy[s:s + 32]])).mean(dim=(2, 3)).numpy()
                        for s in range(0, len(xy), 32)])
         probs[img] = float(model.predict_proba(F.mean(0, keepdims=True))[0, 1])
+        means[img] = F.mean(0).astype(np.float32)
         tiles_n.append(len(xy))
         rows = f[(f.img == img) & f.x.notna()]
         if lab[img] == "malignant":
@@ -103,6 +105,7 @@ def main():
     df = pd.DataFrame({"img": imgs, "label": [lab[i] for i in imgs], "p": [probs[i] for i in imgs]})
     df["woman"] = df.img.str[3:6].astype(int).add(1) // 2
     df.to_csv(f"{MI}/scores_{SCALE_MODE}.csv", index=False)  # external scores, used by calibrate_lr.py
+    np.savez_compressed(f"{MI}/tiles_{SCALE_MODE}_mean.npz", img=np.array(imgs), feats=np.stack([means[i] for i in imgs]))
     y = (df.label == "malignant").astype(int).values
     ci = boot_ci(y, df.p.values)
     w = df.groupby("woman").agg(y=("label", lambda s: int((s == "malignant").any())), p=("p", "max"))

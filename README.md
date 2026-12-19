@@ -12,7 +12,7 @@ Every number below is from data the model did not train on. The `results_*.md` f
 |---|---|---|---|---|---|
 | 1. Risk factors | How common is cancer in women like her? | BCSC, 2.39 M US screening mammograms | official held-out rows | AUC 0.645 (age alone 0.604); expected 4.88 vs observed 4.80 per 1,000, and within 0.1–0.4 per 1,000 in every age group | how each answer changed her odds vs leaving it blank; blank questions are averaged over similar women |
 | 2. Blood (serum miRNA) | Does her blood carry a cancer signal? | GSE73002, GSE211692, GSE255660 | confound probes; prospective cohort | **not used**: the published near-perfect AUCs came from collection site, batch and date; prospective AUC 0.50–0.58 ≈ age alone | the confound evidence |
-| 3a. Mammogram, whole image | Is there a cancer in this image, and where? | DMID (India), 510 digital images | grouped CV (blocks of consecutive images); external: MIAS (UK, film), CMMD (China, digital) | internal AUC 0.826; **MIAS 0.52–0.56 (fails on film)**; CMMD ⟨CMMD⟩ | exact per-tile contributions (tile map); top tile hits the cancer 58% vs 39% by chance (internal) |
+| 3a. Mammogram, whole image | Is there a cancer in this image, and where? | DMID (India), 510 digital images | grouped CV (blocks of consecutive images); external: MIAS (UK, film), CMMD (China, digital) | internal AUC 0.826; **MIAS 0.52 (fails on film)**; CMMD malignant vs benign 0.61 (age alone 0.68); scores shifted at both sites | exact per-tile contributions (tile map); top tile hits the cancer 58% vs 39% by chance (internal) |
 | 3b. Mammogram, marked finding | Is this marked finding malignant? | DMID + MIAS findings | train on one site, test on the other | DMID→MIAS 0.712; MIAS→DMID 0.556 | class activation map over the finding |
 | 4. Ultrasound | Is this marked lesion malignant? | BUSI (Egypt), BrEaST (Poland), BUS-BRA (Brazil) | leave-one-hospital-out (penalty chosen on the training hospitals only) | lesion-region AUC 0.884 / 0.778 / 0.795 on the unseen hospital; radiologist BI-RADS 0.930 / 0.891 (Poland / Brazil) | class activation map over the lesion; blurring its top quarter removes about a third of the evidence, random blurring none (80% of held-out crops) |
 | 5. Biopsy tissue RNA | Is this tissue tumor? | TCGA (train), GSE58135 and GTEx (test) | external lab and pipeline | tumor vs adjacent AUC 0.996; tumors called 83/84, healthy GTEx 0/80, adjacent 4/51 | per-gene contributions |
@@ -22,7 +22,7 @@ Every number below is from data the model did not train on. The `results_*.md` f
 - Linear modules (risk, genes, mammogram tiles) show exact contributions, faithful by construction.
 - Slide attention: removing the 1% most-attended patches pushes 48% of metastatic slides below 0.5; removing 1% at random, none. Checked against CAMELYON17's tumour outlines (never used in training): the top patch is tumour in 65% of slides vs 4.9% by chance. On an unseen hospital it found the tumour in every slide it called positive and in none it called negative.
 - Ultrasound lesion map: blurring the most supportive quarter weakens the call, random blurring does not, and blurring the least supportive quarter strengthens it.
-- The mammogram tile map points at the cancer inside DMID (58% vs 39%) but not on external film, where the model itself fails.
+- The mammogram tile map points at the cancer inside DMID (58% vs 39%) and only weakly on external film (39% vs 27%), where the model itself fails.
 
 **Fusion:**
 - Posterior odds = pre-test odds × Π LR.
@@ -32,6 +32,7 @@ Every number below is from data the model did not train on. The `results_*.md` f
   - the errors were partly shared (Spearman 0.1–0.4);
   - the combined probability was off by up to 0.45 in some score ranges across hospitals;
   - adding the AI improved BI-RADS in Brazil (0.891 → 0.921) and matched it in Poland (0.930 → 0.927 product, 0.940 stacked).
+- A second check, age + mammogram score on 1,872 CMMD breasts (`results_fusion_check_cmmd.md`), found nearly independent errors (Spearman 0.15 / 0.04); there the product matched a jointly fitted model (AUC 0.703 vs 0.703) and was calibrated within about 0.05. Evidence from different sources (a risk factor and an image) combines well; two readings of the same image need care.
 - So the app presents the final number as an illustration of how evidence combines, not as a calibrated risk.
 
 ## What did not work (kept as evidence)
@@ -41,7 +42,7 @@ Every number below is from data the model did not train on. The `results_*.md` f
   - GSE211692: every control source separates from the hospital patients with AUC 1.000, and all breast cancers came from one year and one chip lot.
   - GSE255660, prospective: no signal beyond age (`results_blood*.md`).
 - **Histology patches across labs:** BreakHis, BACH and IDC detectors fall to chance in other labs, even with grayscale or per-site normalisation (`results_loso*.md`).
-- **Whole-image mammography:** the DMID model reached 0.83 inside DMID but 0.52–0.56 on UK film, calling most normal films cancer (`results_mammo_mias*.md`).
+- **Whole-image mammography:** the DMID model reached 0.83 inside DMID but 0.52–0.54 on UK film, calling most normal films cancer (`results_mammo_mias*.md`), and 0.61 for malignant vs benign on digital images from China (`results_mammo_cmmd.md`).
 - **Whole-image ultrasound:** trained in one hospital, it gave AUC 0.60–0.65 in two others. Lesion-region crops and multi-hospital training fixed most of this (`results_ultrasound*.md`).
 - **TCGA tumor vs GTEx healthy, naive:** it learned the data source (`results_healthy.md`).
 
@@ -98,7 +99,7 @@ The same lesson showed up in every image modality: **models that look at the les
 | Modality | Whole image on an unseen site | Lesion / region on an unseen site |
 |---|---|---|
 | Ultrasound | 0.60–0.75 | 0.78–0.88 |
-| Mammography | 0.52–0.56 (film) | 0.71 (DMID→MIAS) |
+| Mammography | 0.52–0.54 (film) | 0.71 (DMID→MIAS) |
 | Histology patches | ≈ 0.5 | (patch = region; failed across labs) |
 | Lymph-node slides | (attention over all patches, 5 hospitals) | 0.90–0.99 per unseen hospital |
 

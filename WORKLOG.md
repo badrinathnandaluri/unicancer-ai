@@ -326,3 +326,35 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
 - 10 centre-4 maps (5 ITC, 2 micro, 3 macro) carry a second image with a blue ring around the outlined tumour. The app shows it only after "reveal label", so the truth isn't given away.
 - Example: patient_092_node_1 (macro, held out). The outlined tumour is the darkest-red block. There is a second attended area elsewhere; the E4 pointing test will quantify this.
 - `explain_faithfulness.py` now has E4 (pointing vs outlines; app model on all 50, held-out model on centre 4's 10) and a held-out E2 row. Running now.
+
+### 08:10 — explanation tests done; MIAS physical-scale bug found
+- **`results_explanations.md`** (interpretation appended):
+  - Ultrasound CAM deletion: blurring the top quarter moves the logit 0.25 away from the call; random −0.06; least supportive −0.36. Top beats random in 80% of 180 held-out crops. Held-out median |logit| is 0.7, so about a third of the evidence.
+  - Slide attention deletion: removing the top 1% drops the logit by 4.3 and flips 48% of 145 metastatic slides; random removal 0%. Held-out centre 4: 17%, 33% and 47% flipped at 1%, 5% and 10%.
+  - Pointing against CAMELYON17 outlines: top patch is tumour in 65% of 48 slides vs 4.9% by chance (macro 100%, micro 71%, ITC 14%). Held-out centre 4: tumour found in all 4 slides called positive and in none of the 6 called negative.
+- README: explanation results added to the table and a short section; new scripts and the CAMELYON17 outline source added.
+- Server EVIDENCE now includes `explanations` and `fusion_check_cmmd`.
+- Committed d584fac.
+- **Bug: MIAS physical-scale images were stretched.**
+  - `mammo_mias.py` in `MIAS_SCALE=phys` mode resized films to (w×0.25, 1500) instead of (w×0.25, h×0.25 = 1080), stretching them vertically by 1.39×.
+  - So `results_mammo_mias_phys.md` (AUC 0.560, pointing 0.184) was measured on distorted films, with misplaced pointing circles. The 1500-px mode and the finding-level ROI crops (cut from the full-resolution film) are unaffected.
+  - Fixed. The script also saves per-image mean tile features (`tiles_{mode}_mean.npz`). The phys run will be re-done after CMMD scoring.
+- Third-site search for whole-image mammography (a site with normal images): CDD-CESM is only via IBM Aspera, CBIS-DDSM's crop series carry full-size masks (61 GB) and has no normals, and no clean Hugging Face mirror exists. Recorded in the README as the next step.
+- **Planned:** 3-site *benign vs malignant* whole-image model (CMMD China digital, DMID India digital, MIAS UK film), leave-one-site-out with nested penalty, like the ultrasound. Needs CMMD tile features (about 2.5 h CPU), since the scoring run did not keep them.
+
+### 08:30 — CMMD external test, fusion check 2, MIAS phys corrected
+- **CMMD** (1,872 breasts, 1,775 women, 3,744 images, China, digital; malignant vs benign, all biopsied):
+  - DMID model breast-level AUC 0.608 (0.580–0.635); image 0.588; masses 0.60, calcifications 0.62. Age alone 0.681.
+  - 95% of benign breasts get p ≥ 0.5: the score is shifted at a new site, as on MIAS.
+  - README ⟨CMMD⟩ filled; interpretation appended.
+- **Fusion check 2** (`fusion_check_cmmd.py`, age + mammogram score on the same women, 5-fold grouped CV):
+  - product of LRs AUC 0.703 = stacked 0.703;
+  - Spearman 0.15 / 0.04 within classes;
+  - calibration within about 0.05 per bin.
+  - So independence holds for different-source evidence; check 1 (two readings of one ultrasound image) showed shared errors. README fusion section updated.
+- **MIAS phys re-run** on corrected (unstretched, 512×1080) films: AUC 0.542 (0.451–0.621); normals called cancer 74%; pointing 0.388 vs 0.265 random (was 0.184 vs 0.186 on stretched films).
+  - Conclusions unchanged (fails on film), but the map does point weakly at film cancers.
+  - Corrected in `results_mammo_mias.md`, `results_mammo_mias_phys.md` (correction note), `results_explanations.md` and the README.
+  - The old stretched PNGs were moved to `mias/png_phys_distorted_old` (delete later).
+- UI: the ultrasound and slide "Why" cards now say how each map was checked, with a link to the evidence page. Lymph-node reveal with the outline was checked by screenshot.
+- `mammo_multisite.py` started 08:26 (CMMD features first, about 2.5 h, resumable cache `cmmd/feats_phys_mean.npz`).

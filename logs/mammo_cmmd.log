@@ -19,3 +19,21 @@ D:\git practice\unicancer-ai\scripts\mammo_cmmd.py:76: FutureWarning: The behavi
 [  4490s] 800/1775 patients, 150 new images
 [  4753s] 850/1775 patients, 150 new images
 [  4929s] 900/1775 patients, 156 new images
+[  5123s] 950/1775 patients, 150 new images
+[  5354s] 1000/1775 patients, 146 new images
+[  5614s] 1050/1775 patients, 162 new images
+[  5864s] 1100/1775 patients, 154 new images
+[  6068s] 1150/1775 patients, 136 new images
+[  6261s] 1200/1775 patients, 146 new images
+[  6425s] 1250/1775 patients, 144 new images
+[  6642s] 1300/1775 patients, 142 new images
+[  6860s] 1350/1775 patients, 134 new images
+[  7078s] 1400/1775 patients, 134 new images
+[  7270s] 1450/1775 patients, 140 new images
+[  7397s] 1500/1775 patients, 120 new images
+[  7524s] 1550/1775 patients, 126 new images
+[  7693s] 1600/1775 patients, 114 new images
+[  7863s] 1650/1775 patients, 110 new images
+[  8045s] 1700/1775 patients, 120 new images
+[  8228s] 1750/1775 patients, 118 new images
+[  8308s] wrote D:/git practice/unicancer-ai/results_mammo_cmmd.md 0.60796286982572
