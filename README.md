@@ -49,6 +49,8 @@ Then open http://127.0.0.1:8765. The tabs are Overview, Person work-up (fusion w
 
 The app needs only the files in `app/models` and `app/data`. The image modules download the ImageNet ResNet50 weights (timm `resnet50.a1_in1k`) on first use.
 
+To check that every endpoint works after a change (74 checks in about 40 s, no server or data disk needed): `python -E tests/smoke_test.py`. It tests behaviour (status codes, clear errors for bad input, probabilities in range, the fusion arithmetic), not accuracy; accuracy is in the `results_*.md` files.
+
 ## Reproduce
 
 Data lives on `H:\unicancer-data` (not in git). Each script writes its own results file; `WORKLOG.md` is the full chronological log of the run that built this version.
