@@ -39,7 +39,7 @@ Every number below is from data the model did not train on. The `results_*.md` f
 
 - **Blood miRNA:**
   - GSE73002: perfect separation was a site and batch artifact. Hospital non-cancer patients were called cancer 100% of the time, and the authors' own train→test batches gave AUC 0.506.
-  - GSE211692: every control source separates from the hospital patients with AUC 1.000, and all breast cancers came from one year and one chip lot.
+  - GSE211692: every control source separates from the hospital patients with AUC 1.000, and the 602 breast cancers measured in 2015 all sat on one chip lot, run weeks after the controls.
   - GSE255660, prospective: no signal beyond age (`results_blood*.md`).
 - **Histology patches across labs:** BreakHis, BACH and IDC detectors fall to chance in other labs, even with grayscale or per-site normalisation (`results_loso*.md`).
 - **Whole-image mammography:** the DMID model reached 0.83 inside DMID but 0.52–0.54 on UK film, calling most normal films cancer (`results_mammo_mias*.md`), and 0.61 for malignant vs benign on digital images from China (`results_mammo_cmmd.md`).

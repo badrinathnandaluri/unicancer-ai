@@ -342,7 +342,7 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
 - Third-site search for whole-image mammography (a site with normal images): CDD-CESM is only via IBM Aspera, CBIS-DDSM's crop series carry full-size masks (61 GB) and has no normals, and no clean Hugging Face mirror exists. Recorded in the README as the next step.
 - **Planned:** 3-site *benign vs malignant* whole-image model (CMMD China digital, DMID India digital, MIAS UK film), leave-one-site-out with nested penalty, like the ultrasound. Needs CMMD tile features (about 2.5 h CPU), since the scoring run did not keep them.
 
-### 08:30 — CMMD external test, fusion check 2, MIAS phys corrected
+### 08:27 — CMMD external test, fusion check 2, MIAS phys corrected
 - **CMMD** (1,872 breasts, 1,775 women, 3,744 images, China, digital; malignant vs benign, all biopsied):
   - DMID model breast-level AUC 0.608 (0.580–0.635); image 0.588; masses 0.60, calcifications 0.62. Age alone 0.681.
   - 95% of benign breasts get p ≥ 0.5: the score is shifted at a new site, as on MIAS.

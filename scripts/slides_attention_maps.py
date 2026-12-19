@@ -95,8 +95,11 @@ def main(centre=4):
         print(slide, lab[i], round(float(torch.sigmoid(logit)), 3), flush=True)
     np.savez_compressed(f"H:/unicancer-data/camelyon/att_{ENC}_c{centre}.npz", **atts)
     demo = json.load(open(DEMO_JSON))
-    demo["maps"] = maps
-    demo["maps_note"] = (f"Attention maps for hospital {centre}, from a model trained on the other four hospitals. "
+    # merge: keep other hospitals' maps, replace this hospital's
+    demo["maps"] = {k: v for k, v in demo.get("maps", {}).items() if v.get("center") != centre} | maps
+    maps = demo["maps"]
+    cs = sorted({v["center"] for v in maps.values()})
+    demo["maps_note"] = (f"Attention maps for hospital{'s' if len(cs) > 1 else ''} {', '.join(map(str, cs))}, each from a model trained on the other four hospitals. "
                          "Grey = tissue; coloured = the 10% of patches with the most attention (dark red = most), spread slightly so they are "
                          "visible at this size. Revealing the label adds, on " + str(sum(v["outlined"] for v in maps.values())) + " slides, a blue ring around the pathologists' "
                          "tumour outline from CAMELYON17, which the model never saw. Features: " + ENC + ".")
@@ -105,4 +108,5 @@ def main(centre=4):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 4)
+    for c in (sys.argv[1:] or ["4"]):  # e.g. python slides_attention_maps.py 0 1 2 3
+        main(int(c))

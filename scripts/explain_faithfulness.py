@@ -6,7 +6,8 @@ E1 Ultrasound lesion-ROI CAM (app model v2.1; each hospital scored by its held-o
    class) when the highlighted cells are removed. Also: the most-supportive cells vs the least-supportive cells.
 E2 Lymph-node slides, ABMIL attention (app model, r50). For every metastatic slide (micro/macro): drop the top 1%, 5%,
    10% most-attended patches, versus the same number of random patches, and re-score.
-   Also on held-out slides: centre 4 scored by the model trained without it (slides_attention_maps.py saves it).
+   Also on held-out slides: each centre scored by the model trained without it (slides_attention_maps.py saves
+   these; centres whose held-out model is missing are skipped).
 E3 Summary of the pointing tests already run (ultrasound CAM in BUSI, mammogram tiles in DMID and MIAS).
 E4 Pointing test for slide attention: CAMELYON17's 50 slides with pathologists' tumour outlines (CC0, ASAP XML from
    the public camelyon-dataset bucket). A patch counts as tumour if any of 5x5 points across it falls inside a Tumor
@@ -81,13 +82,15 @@ def e1(n_per=60, k=16, draws=5):
 
 
 def slide_models():
-    """(cache, app model trained on all centres, held-out model for centre 4 or None)."""
+    """(cache, app model trained on all centres, {centre: held-out model} for the centres that have one)."""
     import slides_camelyon as S
     ck = torch.load(S.MODEL, weights_only=False, map_location="cpu")
     m = S.ABMIL(); m.load_state_dict(ck["state"]); m.eval()
-    mh, hp = None, f"H:/unicancer-data/camelyon/abmil_{S.ENC}_loho_c4.pt"
-    if os.path.exists(hp):
-        mh = S.ABMIL(); mh.load_state_dict(torch.load(hp, weights_only=True)); mh.eval()
+    mh = {}
+    for c in range(5):
+        hp = f"H:/unicancer-data/camelyon/abmil_{S.ENC}_loho_c{c}.pt"
+        if os.path.exists(hp):
+            mh[c] = S.ABMIL(); mh[c].load_state_dict(torch.load(hp, weights_only=True)); mh[c].eval()
     return S.build_cache(S.labels()), m, mh
 
 
@@ -155,13 +158,14 @@ def e4(d, m, mh):
         if len(coords) != len(x):
             P("E4 count mismatch", slide); continue
         t = tumour_patches(slide, coords, ps)
-        for name, model in (("app", m), ("held-out", mh if int(d["center"][i]) == 4 else None)):
+        for name, model in (("app", m), ("held-out", mh.get(int(d["center"][i])))):
             if model is None:
                 continue
-            att = model(x)[1].numpy().ravel()
+            lg, att = model(x)
+            att = att.numpy().ravel()
             o = np.argsort(-att)
             rows.append({"model": name, "slide": slide, "label": str(d["label"][i]), "centre": int(d["center"][i]),
-                         "n": len(x), "tumour_share": float(t.mean()), "top1": bool(t[o[0]]), "top10": float(t[o[:10]].mean()),
+                         "n": len(x), "p": float(torch.sigmoid(lg)), "tumour_share": float(t.mean()), "top1": bool(t[o[0]]), "top10": float(t[o[:10]].mean()),
                          "auc": float(roc_auc_score(t, att)) if 0 < t.sum() < len(t) else np.nan})
     P("E4", len(rows))
     return rows
@@ -171,9 +175,13 @@ def main():
     L = ["# Are the explanations faithful?", "",
          "An explanation is faithful if the parts it highlights really drive the model's output. Removing them should "
          "change the output more than removing the same amount at random.", ""]
-    r1 = e1()
     import pandas as pd
-    t = pd.DataFrame(r1, columns=["site", "y", "logit", "top", "low", "rnd"])
+    e1csv = f"{REPO}/logs/explain_e1.csv"
+    if os.environ.get("EXPLAIN_REUSE_E1") == "1" and os.path.exists(e1csv):  # E1 takes ~11 min and does not change
+        t = pd.read_csv(e1csv)
+    else:
+        t = pd.DataFrame(e1(), columns=["site", "y", "logit", "top", "low", "rnd"])
+        t.to_csv(e1csv, index=False)
     L += ["## E1. Ultrasound lesion map (CAM), deletion test", "",
           "Held-out crops (each hospital scored by the model that never saw it), 60 per hospital, half malignant. The 16 of 64 "
           "map cells (25%) that most support the model's call are replaced by a heavy blur of the same image, and the image is re-scored. "
@@ -185,7 +193,7 @@ def main():
     r2, fr = e2(d, m)
     cols = ["label", "n", "logit"] + [f"{a}{int(f*100)}" for f in fr for a in ("top", "rnd")]
     s = pd.DataFrame(r2, columns=cols)
-    sh = pd.DataFrame(e2(d, mh, which=4)[0], columns=cols) if mh is not None else None
+    sh = pd.DataFrame([r for c, mc in mh.items() for r in e2(d, mc, which=c)[0]], columns=cols) if mh else None
     L += ["", "## E2. Lymph-node slides (attention MIL), deletion test", "",
           f"All {len(s)} metastatic slides (micro or macro), app model (trained on all hospitals). The most-attended patches are "
           "removed from the bag, versus the same number of random patches (mean of 5). Number = drop in the logit (larger = more evidence removed).", "",
@@ -195,7 +203,8 @@ def main():
         flip_t = np.mean((s.logit > 0) & (s.logit - s[f"top{k}"] < 0)); flip_r = np.mean((s.logit > 0) & (s.logit - s[f"rnd{k}"] < 0))
         L.append(f"| {k}% | {s[f'top{k}'].mean():.2f} | {s[f'rnd{k}'].mean():.2f} | {flip_t:.0%} / {flip_r:.0%} |")
     if sh is not None and len(sh):
-        L += ["", f"Held out: the {len(sh)} metastatic slides of centre 4, scored by the model trained on the other four centres.", "",
+        L += ["", f"Held out: the {len(sh)} metastatic slides of centre{'s' if len(mh) > 1 else ''} {', '.join(map(str, sorted(mh)))}, "
+              "each scored by the model trained on the other four centres.", "",
               "| Patches removed | Top-attended removed | Random removed | Below 0.5 after removal (top / random) |", "|---|---|---|---|"]
         for f in fr:
             k = int(f * 100)
@@ -209,11 +218,17 @@ def main():
           "|---|---|---|---|---|---|"]
     for name, g in r4.groupby("model", sort=False):
         g = g[g.tumour_share > 0]
-        L.append(f"| {'app model (all centres; slide labels only)' if name == 'app' else 'held-out (centre 4, trained on the other four)'} | {len(g)} | "
+        L.append(f"| {'app model (all centres; slide labels only)' if name == 'app' else 'held-out (each centre scored by the model trained on the other four)'} | {len(g)} | "
                  f"{g.top1.mean():.0%} | {g.top10.mean():.0%} | {g.tumour_share.mean():.1%} | {np.nanmedian(g.auc):.3f} |")
-    gm = r4[(r4.model == "app") & (r4.tumour_share > 0)]
-    for lab, g in gm.groupby("label"):
-        L.append(f"| app model, {lab} slides only | {len(g)} | {g.top1.mean():.0%} | {g.top10.mean():.0%} | {g.tumour_share.mean():.1%} | {np.nanmedian(g.auc):.3f} |")
+    for name in ("app", "held-out"):
+        gm = r4[(r4.model == name) & (r4.tumour_share > 0)]
+        for lab, g in gm.groupby("label"):
+            L.append(f"| {name} model, {lab} slides only | {len(g)} | {g.top1.mean():.0%} | {g.top10.mean():.0%} | {g.tumour_share.mean():.1%} | {np.nanmedian(g.auc):.3f} |")
+    h = r4[(r4.model == "held-out") & (r4.tumour_share > 0)]
+    if len(h):
+        pos, neg = h[h.p >= 0.5], h[h.p < 0.5]
+        L += ["", f"Held out, by the model's own call: slides called positive {len(pos)}, top patch tumour in {pos.top1.mean():.0%}; "
+              f"slides called negative {len(neg)}, top patch tumour in {neg.top1.mean() if len(neg) else float('nan'):.0%}."]
     r4.to_csv(f"{REPO}/logs/explain_e4_pointing.csv", index=False)
     L += ["", "## E3. Pointing tests (already reported in the module results)", "",
           "| Explanation | Test set | Top region on the lesion | Chance |", "|---|---|---|---|",

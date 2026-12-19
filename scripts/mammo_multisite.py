@@ -45,8 +45,8 @@ P = lambda *a: print(f"[{time.time()-T0:6.0f}s]", *a, flush=True)  # noqa: E731
 
 @torch.no_grad()
 def cmmd_feats():
-    done = dict(np.load(CFEAT, allow_pickle=False)) if os.path.exists(CFEAT) else {"file": np.array([], str), "feats": np.zeros((0, 2048), np.float16)}
-    files, feats = list(done["file"]), list(done["feats"])
+    done = dict(np.load(CFEAT, allow_pickle=False)) if os.path.exists(CFEAT) else {"path": np.array([], str), "feats": np.zeros((0, 2048), np.float16)}
+    files, feats = list(done["path"]), list(done["feats"])
     seen = set(files)
     series = json.load(open(f"{CM}/series.json"))
     net = None
@@ -74,9 +74,9 @@ def cmmd_feats():
                            for i in range(0, len(xy), 32)])
             files.append(path); feats.append(F.mean(0).astype(np.float16))
         if (k + 1) % 50 == 0 and net is not None:
-            np.savez(CFEAT, file=np.array(files), feats=np.stack(feats))
+            np.savez(CFEAT, path=np.array(files), feats=np.stack(feats))
             P(f"CMMD features {k+1}/{len(series)} patients, {len(files)} images")
-    np.savez(CFEAT, file=np.array(files), feats=np.stack(feats))
+    np.savez(CFEAT, path=np.array(files), feats=np.stack(feats))
     return np.array(files), np.stack(feats).astype(np.float32)
 
 
