@@ -132,6 +132,8 @@ r = post("/api/fusion", {"risk_answers": ans, "mammo_case": m["cases"][0]["id"],
 w = r["waterfall"]
 check(len(w) == 4 and is_prob(r["posterior"]), f"fusion of risk + 3 tests (posterior {r['posterior']:.3f})")
 check(abs(w[-1]["prob"] - r["posterior"]) < 1e-3, "waterfall ends at the posterior")
+band = "unlikely" if r["posterior"] <= 0.02 else "uncertain" if r["posterior"] < 0.95 else "likely"
+check(r.get("decision") == band and r.get("decision_rule"), f"decision '{r.get('decision')}' matches the BI-RADS band of the posterior")
 check(any("different people" in n for n in r["notes"]), "fusion warns that demo cases are different people")
 odds = lambda p: p / (1 - p)
 lr = np.prod([s_["lr"] for s_ in w[1:]])

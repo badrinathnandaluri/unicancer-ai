@@ -186,6 +186,12 @@ Fit on BCSC's official training rows and tested on the held-out rows.
   - mammogram: MIAS, another country's film.
 
   As a result the mammogram's LR is close to 1: a module that does not transfer barely moves the result.
+- **The answer for the person.** The posterior is reported in the ACR BI-RADS likelihood-of-malignancy bands that radiologists use:
+  - **cancer unlikely:** 2% or less (category 3, short-interval follow-up);
+  - **uncertain, biopsy advised:** above 2% and below 95% (category 4);
+  - **cancer highly likely:** 95% or more (category 5).
+
+  This turns the probability into the yes / no / uncertain answer the project set out to give, using thresholds clinicians already act on. Only a biopsy confirms cancer.
 
 ---
 

@@ -34,6 +34,7 @@ Every number below is from data the model did not train on. The `results_*.md` f
   - adding the AI improved BI-RADS in Brazil (0.891 → 0.921) and matched it in Poland (0.930 → 0.927 product, 0.940 stacked).
 - A second check, age + mammogram score on 1,872 CMMD breasts (`results_fusion_check_cmmd.md`), found nearly independent errors (Spearman 0.15 / 0.04); there the product matched a jointly fitted model (AUC 0.703 vs 0.703) and was calibrated within about 0.05. Evidence from different sources (a risk factor and an image) combines well; two readings of the same image need care.
 - So the app presents the final number as an illustration of how evidence combines, not as a calibrated risk.
+- **The person-level answer** uses the likelihood-of-malignancy bands radiologists already use (ACR BI-RADS): cancer unlikely at 2% or less (follow-up), uncertain with a biopsy advised between 2% and 95%, cancer highly likely at 95% or more. Only a biopsy confirms cancer.
 
 ## What did not work (kept as evidence)
 

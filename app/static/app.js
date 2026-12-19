@@ -75,8 +75,11 @@ function renderOverview() {
     <div class="card"><h2>How the evidence is combined</h2>
       <p class="muted">posterior odds = pre-test odds × LR<sub>mammogram</sub> × LR<sub>ultrasound</sub> × LR<sub>tissue</sub> × …</p>
       <p>Each likelihood ratio is estimated from that module's held-out results and capped at what its test set can support.
-      Multiplying them assumes the tests' errors are independent given the true status. Where this could be checked (ultrasound AI and the radiologist's BI-RADS on the same women, two hospitals),
-      the errors were partly shared and the combined number was off by up to 0.45 in some score ranges: treat the result as an illustration of how the evidence combines, not as a calibrated risk.</p>
+      Multiplying them assumes the tests' errors are independent given the true status. This was checked twice on the same women. Age and a mammogram score (1,872 breasts, China) were nearly independent,
+      and the product matched a model fitted on both jointly. The ultrasound AI and the radiologist's BI-RADS (two readings of the same image) shared errors, and the product was off by up to 0.45 in some score ranges.
+      Treat the result as an illustration of how the evidence combines, not as a calibrated risk.</p>
+      <p>The answer is given in the bands radiologists use (ACR BI-RADS): <b style="color:var(--normal)">cancer unlikely</b> at 2% or less,
+      <b style="color:#b7791f">uncertain, biopsy advised</b> between 2% and 95%, <b style="color:var(--tumor)">cancer highly likely</b> at 95% or more.</p>
       <button class="btn" onclick="show('workup')">Try a person work-up</button> <button class="btn ghost" onclick="show('evidence')">Read the evidence</button></div>
     <div class="card"><h2>What this system does not do</h2>
       <ul class="cav">
@@ -194,7 +197,8 @@ function renderFusion(o, body) {
   $('#w-out').innerHTML = `
   <div class="card print-only"><h2>UNICANCER AI · evidence report</h2><p class="muted">${new Date().toLocaleString()} · research prototype, not a diagnosis</p></div>
   <div class="card"><div class="verdict"><div><div class="muted">Estimated probability of breast cancer</div><div class="post">${fmtP(o.posterior)}</div></div>
-    <div><div class="muted">${esc(o.verdict)}</div><div class="muted">Started at ${fmtP(o.pretest)}</div></div></div>
+    <div><div class="decision ${esc(o.decision || '')}">${esc(o.verdict)}</div><div class="muted">${esc(o.decision_text || '')}</div>
+      <div class="muted">${esc(o.direction || '')} Started at ${fmtP(o.pretest)}.</div></div></div>
     ${(o.notes || []).map(n => `<p class="err">${esc(n)}</p>`).join('')}</div>
   <div class="card"><h2>Why: how each result moved the probability</h2>
     <p class="muted">Each bar is one test result on a log-odds scale: red pushes toward cancer, blue away. The dot is the running probability.</p>
@@ -202,7 +206,7 @@ function renderFusion(o, body) {
   ${evs ? `<div class="card"><h2>The evidence used</h2><table><tr><th>Test</th><th>Model score</th><th>Likelihood ratio</th><th>Validated on</th></tr>${evs}</table>
     </div>` : ''}
   <div id="w-why"></div>
-  <div class="card"><h2>Assumptions and limits</h2>${cav([o.assumption,
+  <div class="card"><h2>Assumptions and limits</h2>${cav([o.decision_rule || '', o.assumption,
     'Likelihood ratios come from external test sets of a few hundred people each; they are estimates with uncertainty.',
     'The risk model is from US screening data; the tests were validated elsewhere: ultrasound in Egypt, Poland and Brazil, mammograms in India and the UK, tissue RNA in the USA.',
     'Research prototype, not a diagnosis.'])}

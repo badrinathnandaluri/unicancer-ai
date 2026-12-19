@@ -93,18 +93,37 @@ def combine(pretest, evidences):
         steps.append({"step": e.title, "modality": e.modality, "delta": e.log10_lr, "log10_odds": round(lo, 4),
                       "prob": round(1 / (1 + 10 ** (-lo)), 6), "lr": round(e.lr, 4), "capped": e.capped})
     post = 1 / (1 + 10 ** (-lo))
+    d = decision(post)
     if not evidences:
-        verdict = "No test results given."
-    elif post >= 0.5:
-        verdict = "Evidence points toward cancer"
+        direction = "No test results given: this is the starting probability."
     elif post >= pretest:
-        verdict = "Probability raised above the starting point, still below 50%"
+        direction = f"The test results raised the probability {post / pretest:.1f}-fold from the starting point."
     else:
-        verdict = "Evidence points away from cancer"
-    return {"pretest": pretest, "posterior": post, "verdict": verdict, "waterfall": steps,
+        direction = f"The test results lowered the probability {pretest / post:.1f}-fold from the starting point."
+    return {"pretest": pretest, "posterior": post, "decision": d["decision"], "verdict": d["label"],
+            "decision_text": d["text"], "direction": direction, "decision_rule": DECISION_RULE, "waterfall": steps,
             "evidence": [asdict(e) for e in evidences],
             "assumption": "Test results are combined as independent likelihood ratios (each test validated separately; "
-                          "no public dataset has all tests on the same people). Where two tests were measured on the same "
-                          "women (ultrasound AI + radiologist BI-RADS, two hospitals), their errors were partly shared "
-                          "(Spearman 0.1-0.4) and the multiplied result was off by up to 0.45 in probability in some score ranges: read the "
-                          "final number as an illustration of how the evidence combines, not as a calibrated risk."}
+                          "no public dataset has all tests on the same people). This was checked twice on the same women. "
+                          "Age + mammogram score (CMMD, China): errors nearly independent, and the product matched a jointly "
+                          "fitted model (AUC 0.703 vs 0.703) and was calibrated within about 0.05. Ultrasound AI + radiologist "
+                          "BI-RADS (two readings of the same image, two hospitals): errors partly shared (Spearman up to 0.4), and "
+                          "the product was off by up to 0.45 in probability in some score ranges. Read the final number as an "
+                          "illustration of how the evidence combines, not as a calibrated risk."}
+
+
+DECISION_RULE = ("Bands follow the ACR BI-RADS likelihood-of-malignancy ranges used by radiologists: 2% or less "
+                 "(category 3: short-interval follow-up), more than 2% and less than 95% (category 4: biopsy advised), "
+                 "95% or more (category 5: highly suggestive of cancer).")
+
+
+def decision(p):
+    """map a probability of cancer to the BI-RADS likelihood bands (the person-level answer)."""
+    if p <= 0.02:
+        return {"decision": "unlikely", "label": "Cancer unlikely",
+                "text": "At or below 2%, the level at which radiologists advise follow-up rather than biopsy."}
+    if p < 0.95:
+        return {"decision": "uncertain", "label": "Uncertain: a biopsy would be advised",
+                "text": "Between 2% and 95%, the range in which radiologists advise a biopsy to settle the question."}
+    return {"decision": "likely", "label": "Cancer highly likely",
+            "text": "95% or more, the range radiologists call highly suggestive of cancer. Only a biopsy confirms it."}

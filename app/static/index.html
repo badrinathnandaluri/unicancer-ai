@@ -78,6 +78,7 @@
   .pill { display:inline-block; padding:2px 10px; border-radius:12px; font-size:12.5px; border:1px solid var(--line); margin:2px 4px 2px 0; }
   .why { display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
   .why-item h3 { margin:0 0 6px; font-size:15px; } .why-item img { max-width:100%; }
+  .decision { font-size:20px; font-weight:600; margin-bottom:4px; } .decision.unlikely { color:var(--normal); } .decision.uncertain { color:#b7791f; } .decision.likely { color:var(--tumor); }
   .print-only { display:none; }
   @media print { header, .no-print, #tab-workup .grid > div:first-child { display:none !important; } .print-only { display:block; }
     #tab-workup .grid { display:block; } .card { break-inside:avoid; border-color:#bbb; } body { background:#fff; } }
