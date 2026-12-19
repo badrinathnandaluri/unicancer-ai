@@ -1,6 +1,6 @@
 # Mammography external test: DMID-trained models on MIAS (UK, digitised film)
 
-MIAS: 322 films of 161 women; image labels: normal 207, benign 63, malignant 52. Films rotated to portrait and resized to 1500 px tall, then the same tile pipeline as DMID (median 15 tiles per image). Nothing was fitted on MIAS.
+MIAS: 322 films of 161 women; image labels: normal 207, benign 63, malignant 52. Films rotated to portrait and resized to 1500 px tall (as the app does with uploads), then the same tile pipeline as DMID (median 15 tiles per image). Nothing was fitted on MIAS.
 
 ## X1. Image level (app model mammo_v1, trained on all DMID images)
 
@@ -29,7 +29,7 @@ MIAS findings with a centre: 117 (51 malignant, 66 benign).
 - Resizing by the long side assumes similar physical pixel sizes; MIAS has some smaller films (suffix s/m), so scale varies.
 - 52 malignant images and 161 women: wide confidence intervals.
 
-Runtime 1412 s. Script: scripts/mammo_mias.py.
+Runtime 1598 s. Script: scripts/mammo_mias.py.
 
 ## Interpretation (written after the run)
 

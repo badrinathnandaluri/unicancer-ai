@@ -54,10 +54,18 @@ def roi_pair(A, B):
     FB, yB, gB, bB = us_lodo.table(B, "roi")
     X, y = np.vstack([FS, FA]), np.r_[yS, yA]
     g = np.array(["busi:" + str(v) for v in gS] + [A + ":" + str(v) for v in gA])
-    pB = us_lodo.head().fit(X, y).predict_proba(FB)[:, 1]
+    # penalty chosen without cohort B: train on one of {BUSI, A}, test on the other, both ways (as in us_lodo_extra B)
+    sel = {}
+    for al in [1, 10, 100, 1000, 10000]:
+        a1 = roc_auc_score(yA, us_lodo.head(al).fit(FS, yS).predict_proba(FA)[:, 1])
+        a2 = roc_auc_score(yS, us_lodo.head(al).fit(FA, yA).predict_proba(FS)[:, 1])
+        sel[al] = (a1 + a2) / 2
+    alpha = max(sel, key=sel.get)
+    print("fusion_check ROI alpha", A, alpha, flush=True)
+    pB = us_lodo.head(alpha).fit(X, y).predict_proba(FB)[:, 1]
     oof = np.zeros(len(y))
     for tr, te in StratifiedGroupKFold(5, shuffle=True, random_state=0).split(X, y, g):
-        oof[te] = us_lodo.head().fit(X[tr], y[tr]).predict_proba(X[te])[:, 1]
+        oof[te] = us_lodo.head(alpha).fit(X[tr], y[tr]).predict_proba(X[te])[:, 1]
     out = []
     for yy, pp, gg, bb in [(yA, oof[len(yS):], gA, bA), (yB, pB, gB, bB)]:
         df = pd.DataFrame({"g": gg, "y": yy, "p": pp, "b": bb})
@@ -92,7 +100,7 @@ def main():
          "Cross-cohort protocol: every likelihood ratio and the stacked model are fitted on one cohort and tested on the other. "
          "Patients with BI-RADS and a malignant or benign label; per patient, mean model score and highest BI-RADS.", "",
          "- **v1** = whole-image model (frozen ResNet50 + logistic regression) trained on BUSI only.",
-         "- **ROI** = lesion-region model trained on BUSI + the fitting cohort; the fitting cohort's scores are out-of-fold. "
+         "- **ROI** = lesion-region model trained on BUSI + the fitting cohort (penalty chosen between those two only); the fitting cohort's scores are out-of-fold. "
          "The test cohort is never used for training, calibration or stacking.", ""]
     pairs = [(m, A, B) for m in ["v1", "roi"] for A, B in [("busbra", "breast"), ("breast", "busbra")]]
     summary = []

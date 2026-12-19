@@ -1,0 +1,19 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+dino busi 400/647 140s
+dino busbra 400/1875 429s
+dino busbra 800/1875 552s
+dino busbra 1200/1875 677s
+dino busbra 1600/1875 805s
+busi r50 0.884 10000
+busi mean 0.877 1000
+busi cls 0.873 1000
+busi both 0.878 1000
+breast r50 0.778 10000
+breast mean 0.821 1000
+breast cls 0.824 1000
+breast both 0.832 1000
+busbra r50 0.795 1000
+busbra mean 0.798 1000
+busbra cls 0.792 100
+busbra both 0.809 1000
+wrote D:/git practice/unicancer-ai/results_ultrasound_dino.md

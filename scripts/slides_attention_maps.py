@@ -22,15 +22,25 @@ from slides_camelyon import DEMO_JSON, ENC, build_cache, labels, train_abmil  # 
 COORDS = "H:/unicancer-data/camelyon/c17_coords"
 
 
-def render(coords, att, ps, max_side=420):
+def render(coords, att, ps, max_side=480):
+    """grey = tissue; colour = attention rank within the slide (top 10% of patches, darkest red = most attended).
+    Attention is very peaked (a few patches out of thousands), so ranks are shown, and hot patches are spread by one
+    patch for visibility at this size."""
+    from scipy.ndimage import maximum_filter
     gx = (coords[:, 0] // ps).astype(int); gy = (coords[:, 1] // ps).astype(int)
     gx -= gx.min(); gy -= gy.min()
     W, H = gx.max() + 1, gy.max() + 1
-    a = att / max(att.max(), 1e-12)
+    rank = np.argsort(np.argsort(att)) / max(len(att) - 1, 1)  # 0 = least, 1 = most attended
+    heat = np.zeros((H, W), np.float32)
+    heat[gy, gx] = np.clip((rank - 0.9) / 0.1, 0, 1)
+    heat = maximum_filter(heat, size=3)
+    tissue = np.zeros((H, W), bool); tissue[gy, gx] = True
+    tissue = maximum_filter(tissue, size=1)
     img = np.ones((H, W, 3), np.float32)
-    grey = np.array([0.78, 0.78, 0.8]); hot = np.array([0.80, 0.08, 0.06])
-    col = grey[None] * (1 - a[:, None]) + hot[None] * a[:, None]
-    img[gy, gx] = col
+    grey = np.array([0.80, 0.80, 0.82]); hot = np.array([0.78, 0.05, 0.05]); warm = np.array([0.98, 0.72, 0.30])
+    h = heat[..., None]
+    col = np.where(h > 0, warm * (1 - h) + hot * h, grey)
+    img[tissue | (heat > 0)] = col[tissue | (heat > 0)]
     im = Image.fromarray((img * 255).astype(np.uint8))
     s = max_side / max(W, H)
     im = im.resize((max(1, int(W * s)), max(1, int(H * s))), Image.NEAREST)
@@ -44,11 +54,17 @@ def main(centre=4):
     lab, cen = d["label"], d["center"]
     pos = np.isin(lab, ["micro", "macro"]); use = pos | (lab == "negative")
     tr = np.where(use & (cen != centre))[0]
-    m = train_abmil(d, tr, pos[tr].astype(int))
+    mp = f"H:/unicancer-data/camelyon/abmil_{ENC}_loho_c{centre}.pt"
+    if os.path.exists(mp):  # the held-out model is saved so maps can be re-rendered without retraining
+        from slides_camelyon import ABMIL
+        m = ABMIL(); m.load_state_dict(torch.load(mp, weights_only=True)); m.eval()
+    else:
+        m = train_abmil(d, tr, pos[tr].astype(int))
+        torch.save(m.state_dict(), mp)
     te = np.where(cen == centre)[0]
     # choose: all macro/micro/itc slides of the centre + 6 negatives
     pick = [i for i in te if lab[i] != "negative"] + [i for i in te if lab[i] == "negative"][:6]
-    maps = {}
+    maps, atts = {}, {}
     for i in pick:
         slide = str(d["slide"][i])
         h5p = f"{COORDS}/{slide}.h5"
@@ -62,13 +78,16 @@ def main(centre=4):
             print("count mismatch", slide, len(coords), len(x)); continue
         with torch.no_grad():
             logit, att = m(x)
+        atts[slide] = att.numpy()
         maps[slide] = {"png": render(coords, att.numpy(), ps), "score": float(torch.sigmoid(logit)), "label": str(lab[i]),
                        "center": int(cen[i]), "n_patches": int(len(x))}
         print(slide, lab[i], round(float(torch.sigmoid(logit)), 3), flush=True)
+    np.savez_compressed(f"H:/unicancer-data/camelyon/att_{ENC}_c{centre}.npz", **atts)
     demo = json.load(open(DEMO_JSON))
     demo["maps"] = maps
     demo["maps_note"] = (f"Attention maps for hospital {centre}, from a model trained on the other four hospitals. "
-                         "Each square is a tissue patch; red = where the model put its attention when deciding. Features: " + ENC + ".")
+                         "Grey = tissue; coloured = the 10% of patches with the most attention (dark red = most), spread slightly so they are "
+                         "visible at this size. Features: " + ENC + ".")
     json.dump(demo, open(DEMO_JSON, "w"))
     print("maps", len(maps))
 

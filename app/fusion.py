@@ -50,7 +50,10 @@ def fit_lr_calibration(scores, y, source, cap=None):
     if cap is None:
         cap = math.log10(max(n_min, 2))
     # check: mean predicted LR-based probability under balanced prior per decile (reported, not used)
-    return {"a": a, "b": b, "cap_log10": float(cap), "n_pos": int(y.sum()), "n_neg": int((1 - y).sum()), "source": source}
+    from sklearn.metrics import roc_auc_score
+    auc = float(roc_auc_score(y, scores)) if 0 < y.sum() < len(y) else None
+    return {"a": a, "b": b, "cap_log10": float(cap), "n_pos": int(y.sum()), "n_neg": int((1 - y).sum()), "source": source,
+            "auc": auc}
 
 
 def lr_from_score(p, cal):
@@ -103,5 +106,5 @@ def combine(pretest, evidences):
             "assumption": "Test results are combined as independent likelihood ratios (each test validated separately; "
                           "no public dataset has all tests on the same people). Where two tests were measured on the same "
                           "women (ultrasound AI + radiologist BI-RADS, two hospitals), their errors were partly shared "
-                          "(Spearman 0.1-0.3) and the multiplied result was off by up to 0.25 in probability: read the "
+                          "(Spearman 0.1-0.4) and the multiplied result was off by up to 0.45 in probability in some score ranges: read the "
                           "final number as an illustration of how the evidence combines, not as a calibrated risk."}

@@ -6,6 +6,7 @@
   "n_pos": 84,
   "n_neg": 136,
   "source": "GSE58135 tissue + GTEx healthy breast (external)",
+  "auc": 0.9985119047619047,
   "title": "Tissue RNA (biopsy sample)",
   "level": "tissue",
   "reliability": [
@@ -42,86 +43,131 @@
   ]
  },
  "ultrasound": {
-  "a": 0.4014901977833902,
-  "b": 0.33965143575875467,
+  "a": 1.6085606881841676,
+  "b": 0.5014029875265043,
   "cap_log10": 2.8129133566428557,
   "n_pos": 650,
   "n_neg": 1313,
   "source": "BUSI + BrEaST + BUS-BRA patients, each scored by a model trained on the other two hospitals",
+  "auc": 0.807168551174644,
   "title": "Breast ultrasound (marked lesion)",
   "level": "lesion",
   "reliability": [
    {
     "quintile": 1,
     "n": 393,
-    "mean_pred_balanced": 0.191,
-    "observed_balanced": 0.174
+    "mean_pred_balanced": 0.126,
+    "observed_balanced": 0.139
    },
    {
     "quintile": 2,
     "n": 392,
-    "mean_pred_balanced": 0.358,
-    "observed_balanced": 0.32
+    "mean_pred_balanced": 0.268,
+    "observed_balanced": 0.264
    },
    {
     "quintile": 3,
     "n": 393,
-    "mean_pred_balanced": 0.451,
+    "mean_pred_balanced": 0.414,
     "observed_balanced": 0.418
    },
    {
     "quintile": 4,
     "n": 392,
-    "mean_pred_balanced": 0.554,
-    "observed_balanced": 0.629
+    "mean_pred_balanced": 0.61,
+    "observed_balanced": 0.58
    },
    {
     "quintile": 5,
     "n": 393,
-    "mean_pred_balanced": 0.786,
-    "observed_balanced": 0.792
+    "mean_pred_balanced": 0.842,
+    "observed_balanced": 0.867
    }
   ]
  },
  "mammo": {
-  "a": 0.7847050386193294,
-  "b": 0.47365215673700767,
-  "cap_log10": 2.113943352306837,
-  "n_pos": 130,
-  "n_neg": 346,
-  "source": "DMID (India), out-of-fold scores, grouped CV within one hospital (internal only)",
+  "a": 0.0671732634372849,
+  "b": -0.038934218764357445,
+  "cap_log10": 1.7160033436347992,
+  "n_pos": 52,
+  "n_neg": 270,
+  "source": "MIAS (UK, film), external: model trained on DMID (India) only",
+  "auc": 0.5241452991452991,
   "title": "Mammogram (one view)",
   "level": "image",
   "reliability": [
    {
     "quintile": 1,
-    "n": 95,
-    "mean_pred_balanced": 0.107,
-    "observed_balanced": 0.08
+    "n": 65,
+    "mean_pred_balanced": 0.467,
+    "observed_balanced": 0.486
    },
    {
     "quintile": 2,
-    "n": 95,
-    "mean_pred_balanced": 0.237,
-    "observed_balanced": 0.197
+    "n": 64,
+    "mean_pred_balanced": 0.486,
+    "observed_balanced": 0.459
    },
    {
     "quintile": 3,
-    "n": 96,
-    "mean_pred_balanced": 0.373,
-    "observed_balanced": 0.442
+    "n": 64,
+    "mean_pred_balanced": 0.5,
+    "observed_balanced": 0.519
    },
    {
     "quintile": 4,
-    "n": 94,
-    "mean_pred_balanced": 0.561,
-    "observed_balanced": 0.567
+    "n": 64,
+    "mean_pred_balanced": 0.511,
+    "observed_balanced": 0.519
    },
    {
     "quintile": 5,
-    "n": 96,
-    "mean_pred_balanced": 0.852,
-    "observed_balanced": 0.854
+    "n": 65,
+    "mean_pred_balanced": 0.532,
+    "observed_balanced": 0.514
+   }
+  ]
+ },
+ "mammo_finding": {
+  "a": 0.026963882686955935,
+  "b": 0.0326237465119555,
+  "cap_log10": 2.3138672203691533,
+  "n_pos": 206,
+  "n_neg": 319,
+  "source": "DMID findings scored by the MIAS-trained model + MIAS findings scored by the DMID-trained model",
+  "auc": 0.5783242535837112,
+  "title": "Mammogram (marked finding)",
+  "level": "lesion",
+  "reliability": [
+   {
+    "quintile": 1,
+    "n": 105,
+    "mean_pred_balanced": 0.416,
+    "observed_balanced": 0.498
+   },
+   {
+    "quintile": 2,
+    "n": 105,
+    "mean_pred_balanced": 0.462,
+    "observed_balanced": 0.404
+   },
+   {
+    "quintile": 3,
+    "n": 105,
+    "mean_pred_balanced": 0.501,
+    "observed_balanced": 0.36
+   },
+   {
+    "quintile": 4,
+    "n": 105,
+    "mean_pred_balanced": 0.518,
+    "observed_balanced": 0.566
+   },
+   {
+    "quintile": 5,
+    "n": 105,
+    "mean_pred_balanced": 0.595,
+    "observed_balanced": 0.648
    }
   ]
  }

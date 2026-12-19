@@ -7,7 +7,9 @@ Task: malignant vs benign lesion (normals excluded: only BUSI has them).
   R1  for each held-out cohort: train on the other two (patient-weighted, standardised L2 LR), test on the held-out one
       at patient level; whole-image features vs ROI features; also single-cohort training -> others
   R2  radiologist BI-RADS on the same held-out patients (BrEaST, BUS-BRA) for reference
-Writes results_ultrasound_lodo.md and, for the best setting, app/models/ultrasound_roi_v2.joblib.
+Writes results_ultrasound_lodo.md and app/models/ultrasound_roi_v2.joblib (fixed alpha 100).
+Run scripts/us_lodo_extra.py afterwards: it chooses the penalty on the training hospitals only and rebuilds the app
+bundle (v2.1), which is the version the app uses.
 """
 import os
 import sys
@@ -77,8 +79,8 @@ def roi_feats(name, net):
     return out
 
 
-def head():
-    return make_pipeline(StandardScaler(), LogisticRegression(alpha=100.0, class_weight="balanced", max_iter=5000))
+def head(alpha=100.0):
+    return make_pipeline(StandardScaler(), LogisticRegression(alpha=alpha, class_weight="balanced", max_iter=5000))
 
 
 def table(name, rep):

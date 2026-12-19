@@ -66,7 +66,7 @@ function renderOverview() {
     <div class="pipeline">
       ${stageCard('1 · Risk factors', 'validated, modest', 'ok', 'How common is cancer in women like her?', 'BCSC, 2.39 M screening mammograms', `Held-out AUC ${m.risk.test_auc}; well calibrated. Sets the starting probability.`)}
       ${stageCard('2 · Blood (serum miRNA)', 'not used: no signal', 'no', 'Does her blood carry a cancer signal?', '3 public cohorts, 20,000+ sera', 'Published near-perfect results came from sample-collection differences. In a clean prospective study: no signal beyond age.')}
-      ${stageCard('3 · Mammogram', m.mammo && m.mammo.available ? 'internal test only' : 'pending', 'weak', 'Is there a cancer in this mammogram, and where?', 'DMID (India), 510 images, grouped cross-validation', S.mammo_cv_auc ? `Out-of-fold AUC ${S.mammo_cv_auc}. Tile map shows which parts of the breast drove the score.` : 'Being built.')}
+      ${stageCard('3 · Mammogram', m.mammo && m.mammo.available ? 'works in-hospital, fails elsewhere' : 'pending', 'weak', 'Is there a cancer in this mammogram, and where?', 'DMID (India), 510 images; external test MIAS (UK, film)', S.mammo_cv_auc ? `In-hospital AUC ${S.mammo_cv_auc}${cal.mammo && cal.mammo.auc != null ? `; on another country's films ${cal.mammo.auc.toFixed(2)}, so its likelihood ratio is close to 1` : ''}. A reader-marked finding transfers better from digital to film (AUC 0.71), though not the other way (0.56).` : 'Being built.')}
       ${stageCard('4 · Breast ultrasound', 'validated on unseen hospitals', 'ok', 'Is this marked lesion malignant?', m.ultrasound.needs_lesion_box ? 'Egypt, Poland, Brazil; each hospital tested by a model trained on the other two' : 'BUSI (Egypt) → tested in Poland and Brazil', usExt + '. Heat map over the lesion.')}
       ${stageCard('5 · Biopsy tissue RNA', 'validated externally', 'ok', 'Is this tissue tumor?', 'TCGA → tested on GSE58135 + GTEx', `External AUC ${ev.auc_tumor_vs_adjacent}; tumors ${ev.tumors_called_cancer}, healthy ${ev.healthy_called_cancer}. Gene-level explanation.`)}
       ${stageCard('6 · Lymph-node slides', m.slides.available ? 'validated across hospitals' : 'pending', m.slides.available ? 'ok' : 'weak', 'Has the cancer spread to a node?', 'CAMELYON17, 5 hospitals, leave-one-hospital-out', 'Staging after diagnosis; attention shows the suspicious regions.')}
@@ -76,7 +76,7 @@ function renderOverview() {
       <p class="muted">posterior odds = pre-test odds × LR<sub>mammogram</sub> × LR<sub>ultrasound</sub> × LR<sub>tissue</sub> × …</p>
       <p>Each likelihood ratio is estimated from that module's held-out results and capped at what its test set can support.
       Multiplying them assumes the tests' errors are independent given the true status. Where this could be checked (ultrasound AI and the radiologist's BI-RADS on the same women, two hospitals),
-      the errors were partly shared and the combined number was off by up to 0.25: treat the result as an illustration of how the evidence combines, not as a calibrated risk.</p>
+      the errors were partly shared and the combined number was off by up to 0.45 in some score ranges: treat the result as an illustration of how the evidence combines, not as a calibrated risk.</p>
       <button class="btn" onclick="show('workup')">Try a person work-up</button> <button class="btn ghost" onclick="show('evidence')">Read the evidence</button></div>
     <div class="card"><h2>What this system does not do</h2>
       <ul class="cav">

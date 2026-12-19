@@ -31,7 +31,7 @@ Runtime 145 s. Script: scripts/us_lodo.py.
   - Two hospitals vs one, ROI: +0.04 to +0.05 every time.
 - **Why whole images transfer badly:** the whole frame carries scanner layout, calipers, text and the surrounding tissue. The BUSI CAM test (the peak on the lesion in only 1 of 4 images) had already shown the model leaning on this context.
 - **Decision:** the app's ultrasound module becomes the lesion-ROI model trained on all three hospitals (`ultrasound_roi_v2.joblib`).
-  - Its honest performance is the leave-one-hospital-out AUC: about 0.75–0.81.
-  - Its likelihood-ratio calibration uses those held-out scores: 650 malignant and 1,313 benign patients. Slope a = 0.40, so the raw scores are overconfident on new hospitals and the LR is shrunk accordingly.
+  - **Update:** `results_ultrasound_lodo_extra.md` showed that choosing the penalty on the training hospitals only (nested leave-one-hospital-out) raises the held-out AUC to 0.884 / 0.778 / 0.795 (mean 0.819).
+  - The app bundle is that version (v2.1, final alpha 1000). Its likelihood-ratio calibration uses those held-out patient scores (650 malignant, 1,313 benign).
   - Demo cases are scored by the model that never saw their hospital.
-- **Still clearly below the radiologist:** BI-RADS reaches 0.89–0.93 on the same women. See `results_fusion_check.md` for what happens when both are combined.
+- **Still below the radiologist:** BI-RADS reaches 0.89–0.93 on the same women. See `results_fusion_check.md` for what happens when both are combined.

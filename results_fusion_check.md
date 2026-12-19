@@ -3,7 +3,7 @@
 Cross-cohort protocol: every likelihood ratio and the stacked model are fitted on one cohort and tested on the other. Patients with BI-RADS and a malignant or benign label; per patient, mean model score and highest BI-RADS.
 
 - **v1** = whole-image model (frozen ResNet50 + logistic regression) trained on BUSI only.
-- **ROI** = lesion-region model trained on BUSI + the fitting cohort; the fitting cohort's scores are out-of-fold. The test cohort is never used for training, calibration or stacking.
+- **ROI** = lesion-region model trained on BUSI + the fitting cohort (penalty chosen between those two only); the fitting cohort's scores are out-of-fold. The test cohort is never used for training, calibration or stacking.
 
 ## AI v1: fit on BUS-BRA (Brazil) (n=1064), test on BrEaST (Poland) (n=252: 98 malignant, 154 benign)
 
@@ -51,43 +51,43 @@ Calibration of the LR product (balanced prior):
 
 | Evidence | AUC (95% CI) | Brier score, balanced prior (lower = better) |
 |---|---|---|
-| AI model alone | 0.755 (0.696-0.816) | 0.223 |
+| AI model alone | 0.778 (0.717-0.834) | 0.198 |
 | Radiologist BI-RADS alone | 0.930 (0.900-0.957) | 0.146 |
-| LR product (app's fusion) | 0.896 (0.855-0.930) | 0.139 |
-| Stacked logistic fitted on the other cohort | 0.917 (0.881-0.947) | 0.126 |
+| LR product (app's fusion) | 0.927 (0.895-0.955) | 0.129 |
+| Stacked logistic fitted on the other cohort | 0.940 (0.911-0.964) | 0.124 |
 
-Conditional dependence (Spearman, AI log-LR vs BI-RADS): within malignant 0.12, within benign 0.09. Zero would mean independent errors; positive values mean the two tests partly share information, so the LR product overstates certainty.
+Conditional dependence (Spearman, AI log-LR vs BI-RADS): within malignant 0.11, within benign 0.09. Zero would mean independent errors; positive values mean the two tests partly share information, so the LR product overstates certainty.
 
 Calibration of the LR product (balanced prior):
 
 | Bin | n | Mean predicted | Observed |
 |---|---|---|---|
-| 1 | 51 | 0.008 | 0.030 |
-| 2 | 50 | 0.110 | 0.120 |
-| 3 | 50 | 0.509 | 0.425 |
-| 4 | 50 | 0.930 | 0.753 |
-| 5 | 51 | 0.997 | 0.908 |
+| 1 | 51 | 0.024 | 0.000 |
+| 2 | 50 | 0.198 | 0.091 |
+| 3 | 50 | 0.640 | 0.402 |
+| 4 | 50 | 0.932 | 0.786 |
+| 5 | 51 | 0.994 | 0.922 |
 
 ## AI roi: fit on BrEaST (Poland) (n=252), test on BUS-BRA (Brazil) (n=1064: 342 malignant, 722 benign)
 
 | Evidence | AUC (95% CI) | Brier score, balanced prior (lower = better) |
 |---|---|---|
-| AI model alone | 0.752 (0.720-0.784) | 0.226 |
+| AI model alone | 0.795 (0.766-0.823) | 0.213 |
 | Radiologist BI-RADS alone | 0.891 (0.872-0.908) | 0.160 |
-| LR product (app's fusion) | 0.918 (0.899-0.935) | 0.191 |
-| Stacked logistic fitted on the other cohort | 0.918 (0.899-0.935) | 0.181 |
+| LR product (app's fusion) | 0.921 (0.903-0.937) | 0.186 |
+| Stacked logistic fitted on the other cohort | 0.921 (0.903-0.937) | 0.179 |
 
-Conditional dependence (Spearman, AI log-LR vs BI-RADS): within malignant 0.33, within benign 0.21. Zero would mean independent errors; positive values mean the two tests partly share information, so the LR product overstates certainty.
+Conditional dependence (Spearman, AI log-LR vs BI-RADS): within malignant 0.39, within benign 0.28. Zero would mean independent errors; positive values mean the two tests partly share information, so the LR product overstates certainty.
 
 Calibration of the LR product (balanced prior):
 
 | Bin | n | Mean predicted | Observed |
 |---|---|---|---|
-| 1 | 213 | 0.000 | 0.039 |
-| 2 | 213 | 0.002 | 0.076 |
-| 3 | 212 | 0.043 | 0.280 |
-| 4 | 213 | 0.270 | 0.689 |
-| 5 | 213 | 0.713 | 0.941 |
+| 1 | 213 | 0.000 | 0.029 |
+| 2 | 213 | 0.002 | 0.094 |
+| 3 | 212 | 0.039 | 0.204 |
+| 4 | 213 | 0.271 | 0.739 |
+| 5 | 213 | 0.729 | 0.931 |
 
 ## Summary (AUC on the test cohort)
 
@@ -95,8 +95,8 @@ Calibration of the LR product (balanced prior):
 |---|---|---|---|---|---|
 | v1 | BUS-BRA (Brazil) -> BrEaST (Poland) | 0.645 | 0.930 | 0.930 | 0.934 |
 | v1 | BrEaST (Poland) -> BUS-BRA (Brazil) | 0.595 | 0.891 | 0.894 | 0.894 |
-| roi | BUS-BRA (Brazil) -> BrEaST (Poland) | 0.755 | 0.930 | 0.896 | 0.917 |
-| roi | BrEaST (Poland) -> BUS-BRA (Brazil) | 0.752 | 0.891 | 0.918 | 0.918 |
+| roi | BUS-BRA (Brazil) -> BrEaST (Poland) | 0.778 | 0.930 | 0.927 | 0.940 |
+| roi | BrEaST (Poland) -> BUS-BRA (Brazil) | 0.795 | 0.891 | 0.921 | 0.921 |
 
 ## Caveats
 
@@ -105,16 +105,16 @@ Calibration of the LR product (balanced prior):
 
 Script: scripts/fusion_check.py.
 
-## Interpretation (written after the run)
+## Interpretation (written after the run; ROI model with the penalty chosen on the fitting hospitals only)
 
-- **The lesion-ROI model is a real but weak second reader.** On hospitals it never saw, it reaches AUC 0.75. The radiologist's BI-RADS reaches 0.89–0.93 on the same women.
-- **Adding it to BI-RADS helped in one hospital and hurt in the other:**
-  - BUS-BRA (Brazil, BI-RADS without 4a/4b/4c): 0.891 → 0.918 for both the LR product and the stacked model.
-  - BrEaST (Poland, BI-RADS with subcategories): 0.930 → 0.896 for the product and 0.917 stacked.
-  - So, with this model, a fine-grained radiologist reading leaves little for the AI to add.
-- **The errors are not independent** (Spearman 0.1–0.3 within class), so multiplying likelihood ratios overstates certainty. The calibration tables show this:
-  - Fitted on Poland, tested on Brazil: the product is too low in the middle bins (predicted 0.04 vs observed 0.28).
-  - Fitted on Brazil, tested on Poland: the product is too confident at the top (0.997 vs 0.91).
-  - BI-RADS likelihood ratios themselves move between hospitals.
-- **Consequence for the app:** the fusion waterfall is an honest illustration of how evidence combines, not a calibrated probability. The app must say this next to every posterior. It already states the independence assumption; this check now gives the measured size of the problem.
-- The v1 whole-image model (AUC 0.60–0.65 externally) added almost nothing to BI-RADS (0.930 → 0.930, 0.891 → 0.894).
+- **The lesion-ROI model is a real but weaker second reader.** On a hospital it never saw it reaches AUC 0.78–0.80; the radiologist's BI-RADS reaches 0.89–0.93 on the same women.
+- **Adding it to BI-RADS:**
+  - BUS-BRA (Brazil, BI-RADS without 4a/4b/4c subcategories): 0.891 → 0.921, for both the LR product and the stacked model. Clear gain.
+  - BrEaST (Poland, BI-RADS with subcategories): 0.930 → 0.927 for the product, 0.940 stacked. About equal: a fine-grained reading leaves little to add.
+- **The errors are not independent:** Spearman 0.1 to 0.4 within class, highest in Brazil. So multiplying likelihood ratios overstates certainty. The calibration tables show the size:
+  - Fitted on Poland, tested on Brazil: the product is too low in the middle bins (predicted 0.04 vs observed 0.20; 0.27 vs 0.74).
+  - Fitted on Brazil, tested on Poland: the product is too high (0.64 vs 0.40).
+  - The BI-RADS likelihood ratios themselves move between hospitals.
+- **Consequence for the app:** the fusion waterfall shows how the evidence combines, but its final number is not a calibrated probability for a new hospital. The app says so next to every result.
+- The first whole-image model (v1, AUC 0.60–0.65 externally) added nothing to BI-RADS (0.930 → 0.930; 0.891 → 0.894).
+- An earlier run with a fixed penalty (alpha 100; AI alone 0.75) gave the same picture: 0.891 → 0.918 in Brazil and 0.930 → 0.896 for the product in Poland.

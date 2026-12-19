@@ -24,3 +24,5 @@ centre 0 done 2202s {'mean-pool LR': 0.801, 'max-pool LR': 0.87, 'ABMIL': 0.981}
 centre 1 done 3141s {'mean-pool LR': 0.597, 'max-pool LR': 0.634, 'ABMIL': 0.913}
 centre 2 done 4385s {'mean-pool LR': 0.627, 'max-pool LR': 0.641, 'ABMIL': 0.961}
 centre 3 done 5553s {'mean-pool LR': 0.827, 'max-pool LR': 0.865, 'ABMIL': 0.984}
+centre 4 done 6510s {'mean-pool LR': 0.927, 'max-pool LR': 0.911, 'ABMIL': 0.969}
+wrote D:/git practice/unicancer-ai/results_slides_camelyon17_r50.md

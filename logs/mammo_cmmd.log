@@ -3,3 +3,19 @@ Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF
 D:\git practice\unicancer-ai\scripts\mammo_cmmd.py:76: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
   done = pd.concat([done, pd.DataFrame(rows)], ignore_index=True); rows = []
 [   518s] 100/1775 patients, 166 new images
+[   762s] 150/1775 patients, 160 new images
+[   994s] 200/1775 patients, 156 new images
+[  1258s] 250/1775 patients, 154 new images
+[  1531s] 300/1775 patients, 168 new images
+[  1765s] 350/1775 patients, 146 new images
+[  2016s] 400/1775 patients, 172 new images
+[  2359s] 450/1775 patients, 166 new images
+[  2664s] 500/1775 patients, 156 new images
+[  2967s] 550/1775 patients, 154 new images
+[  3227s] 600/1775 patients, 156 new images
+[  3580s] 650/1775 patients, 164 new images
+[  3905s] 700/1775 patients, 166 new images
+[  4204s] 750/1775 patients, 152 new images
+[  4490s] 800/1775 patients, 150 new images
+[  4753s] 850/1775 patients, 150 new images
+[  4929s] 900/1775 patients, 156 new images

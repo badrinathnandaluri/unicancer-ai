@@ -237,7 +237,61 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
 - CMMD scoring started on the part downloaded so far (`logs/mammo_cmmd.log`, resumable). Download at 1,025/1,775.
 - r50 slides: centre 2 ABMIL 0.961 (CHIEF 0.947).
 
+### 06:35 — ultrasound improved by honest penalty choice; fusion check re-run; marked-finding mammogram in the app
+- `results_ultrasound_lodo_extra.md`, on cached ROI features. Held-out hospital AUC:
+  - baseline (alpha 100): 0.807 / 0.755 / 0.752, mean 0.771;
+  - **B, alpha chosen by inner leave-one-hospital-out on the training hospitals only: 0.884 / 0.778 / 0.795, mean 0.819**;
+  - A, per-hospital standardisation (transductive): mean 0.795;
+  - A + B: 0.820.
+- **App bundle rebuilt with B** (`ultrasound_roi_v2.joblib`, version v2.1; final alpha 1000 chosen by LODO over all three). Per-hospital held-out models are kept for the demo cases.
+  - `calibrate_lr.py` re-run: ultrasound a = 1.61, b = 0.50.
+- `fusion_check.py` re-run with the penalty chosen on the fitting hospitals:
+  - AI alone 0.778 / 0.795.
+  - Brazil: BI-RADS 0.891 → 0.921 (product and stacked).
+  - Poland: 0.930 → 0.927 for the product, 0.940 stacked.
+  - Dependence ρ up to 0.39. The product's miscalibration reaches about 0.45 in the middle bins.
+  - The fusion caveat in the app and README is updated. The old alpha-100 file is kept in the scratchpad.
+- **Mammography, finding level (`mammo_roi_v1`):**
+  - `scripts/mammo_roi_demo.py` gives 24 demo findings (12 DMID scored by the MIAS-trained model, 12 MIAS scored by the DMID-trained model), with zoomed CAM overlays → `app/data/mammo_roi_demo.json`.
+  - Server: `/api/mammo/findings`, `POST /api/mammo/finding` (lesion box, context zoom). UI: a "Marked finding" section in the Mammogram tab.
+  - Calibration `mammo_finding`: slope 0.03, so LR ≈ 1. Pooled cross-site scores are dominated by the near-random MIAS→DMID direction: this evidence carries little weight on a new site. It is not used in fusion.
+- `UltrasoundPredictor` takes optional `net` (shared backbone) and `caveats`.
+- Commit 3145208 (before these changes).
+- CMMD download complete: 1,775 patients, 5,202 DICOMs. Scoring is at 300/1,775 patients.
+- r50 slides: LOHO ABMIL 0.981 / 0.913 / 0.961 / 0.984 / 0.969 (CHIEF 0.990 / 0.904 / 0.947 / 0.995 / 0.992). The final model and maps are running.
+
+### 07:00 — r50 slides done (adopted); DINOv2 ultrasound tried (not adopted)
+- `results_slides_camelyon17_r50.md`, ABMIL leave-one-hospital-out:
+  - per hospital 0.981 / 0.913 / 0.961 / 0.984 / 0.969; **pooled 0.954** (CHIEF 0.950);
+  - balanced accuracy 0.892 (CHIEF 0.861); specificity 0.915 (0.835);
+  - **patient AUC 0.952** (0.938), patient specificity 0.714 (0.457).
+  - Pooled-LR baselines are much worse with r50 (0.73–0.74).
+  - **Decision: the app uses r50.** Scores and attention maps come from the same model, and the coordinates match. The comparison table is appended to the results file.
+  - `slides_attention_maps.py` is running (`logs/slides_maps.log`). The server prefers `slides_demo_r50.json` once it has maps.
+- `results_ultrasound_dino.md`: DINOv2 ViT-S/14 ROI features with the same nested protocol:
+  - patch-mean 0.877 / 0.821 / 0.798 (mean 0.832); CLS + mean 0.840; ResNet50 0.819.
+  - The gain is mostly on BrEaST and within the CI. **Not adopted**: the app keeps one shared ResNet50 backbone. Recorded as evidence.
+- The README now carries the slide numbers and ultrasound v2.1 numbers. Evidence pages added: `slides_r50`, `ultrasound_lodo_extra`, `ultrasound_dino`, and the mammography pages.
+- `mammo_mias.py` re-run (default scale) to save `H:\unicancer-data\mammo\mias\scores_1500.csv`. The interpretation section is kept in the scratchpad and must be re-appended after the run.
+- CMMD scoring at about 450/1,775 patients.
+
 ## Next
-- When `slides_camelyon` (CHIEF) finishes: read `results_slides_camelyon17.md`. When the r50 download finishes: `SLIDE_ENC=r50` run, then `slides_attention_maps.py`. Choose the slide JSON for the app.
-- When `mammo_dmid` finishes: read the results; add the mammography tab and endpoint to the app (precomputed demo plus an upload with tile scoring).
-- Then: start the server, test every tab and endpoint, and commit. Then the README rewrite and the final report. Optionally: MIAS as an external mammography test, and ultrasound fine-tuning.
+- When r50 slides and maps finish: compare with CHIEF; the server picks `slides_demo_r50.json` when it has maps. Read `logs/slides_maps.log`.
+- Re-run `mammo_mias.py` (default 1500 scale) to save `scores_1500.csv`, then `calibrate_lr.py`: the mammogram LR moves to the external MIAS calibration.
+- When CMMD scoring finishes: read `results_mammo_cmmd.md` and decide how the whole-image mammogram enters fusion. Fill ⟨CMMD⟩ and ⟨SLIDES⟩ in the README.
+- Server smoke test of all endpoints once memory allows (r50 done). Then commit.
+- Optional, if CPU time is left: ultrasound fine-tuning on ROI crops (LODO).
+
+### 07:28 — app smoke test passed; mammogram LR moved to the external (MIAS) calibration
+- Server smoke test on port 8765, all endpoints:
+  - GET: info, risk schema, RNA cases, ultrasound cases, mammo, mammo findings, slides (r50 json with 44 maps), evidence pages and `/` all return 200.
+  - POST: risk (5.35 per 1000 for a mid-range answer set) works.
+  - Ultrasound: demo cases are scored by the LODO fold model that never saw that hospital ("fold without breast"). Upload without a box gives 422 with a clear message; upload with a box gives 200.
+  - Mammogram: whole-image upload works (2.2 s, 7 tiles, top-tile box returned). Finding upload works; without a box it gives 422.
+  - Fusion: risk + mammo + ultrasound + RNA returns the waterfall and the "different people" note. Unknown ids give 404 for each modality. An empty body falls back to the screening prior.
+  - The "±" in the RNA evidence is now clean bytes (the "Â" I saw was my own console decoding, not the server).
+- MIAS 1500 re-run finished with the same numbers (AUC 0.524). Interpretation re-appended; `scores_1500.csv` saved.
+- `calibrate_lr.py` re-run, so the mammogram LR now comes from the **external** MIAS scores: slope 0.067, LR about 1.1 even for a 0.88 score. The whole-image mammogram therefore barely moves the fusion, which is the honest result.
+- `fit_lr_calibration` now stores each module's held-out AUC: RNA 0.999, ultrasound 0.807 pooled LODO, mammo 0.524 external, finding 0.578 pooled both directions.
+- Overview card 3 now reads "works in-hospital, fails elsewhere" and gives the 0.71 / 0.56 finding transfer numbers.
+- Test server stopped (my PID 16240).

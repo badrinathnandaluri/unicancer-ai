@@ -14,17 +14,18 @@ Every number below is from data the model did not train on. The `results_*.md` f
 | 2. Blood (serum miRNA) | Does her blood carry a cancer signal? | GSE73002, GSE211692, GSE255660 | confound probes; prospective cohort | **not used**: the published near-perfect AUCs came from collection site, batch and date; prospective AUC 0.50–0.58 ≈ age alone | the confound evidence |
 | 3a. Mammogram, whole image | Is there a cancer in this image, and where? | DMID (India), 510 digital images | grouped CV (blocks of consecutive images); external: MIAS (UK, film), CMMD (China, digital) | internal AUC 0.826; **MIAS 0.52–0.56 (fails on film)**; CMMD ⟨CMMD⟩ | exact per-tile contributions (tile map); top tile hits the cancer 58% vs 39% by chance (internal) |
 | 3b. Mammogram, marked finding | Is this marked finding malignant? | DMID + MIAS findings | train on one site, test on the other | DMID→MIAS 0.712; MIAS→DMID 0.556 | class activation map over the finding |
-| 4. Ultrasound | Is this marked lesion malignant? | BUSI (Egypt), BrEaST (Poland), BUS-BRA (Brazil) | leave-one-hospital-out | lesion-region AUC 0.807 / 0.755 / 0.752 on the unseen hospital; radiologist BI-RADS 0.930 / 0.891 | class activation map over the lesion |
+| 4. Ultrasound | Is this marked lesion malignant? | BUSI (Egypt), BrEaST (Poland), BUS-BRA (Brazil) | leave-one-hospital-out (penalty chosen on the training hospitals only) | lesion-region AUC 0.884 / 0.778 / 0.795 on the unseen hospital; radiologist BI-RADS 0.930 / 0.891 (Poland / Brazil) | class activation map over the lesion |
 | 5. Biopsy tissue RNA | Is this tissue tumor? | TCGA (train), GSE58135 and GTEx (test) | external lab and pipeline | tumor vs adjacent AUC 0.996; tumors called 83/84, healthy GTEx 0/80, adjacent 4/51 | per-gene contributions |
-| 6. Lymph-node slides | Has the cancer spread to a node? (staging) | CAMELYON17, 5 Dutch hospitals | leave-one-hospital-out | ⟨SLIDES⟩ | attention over tissue patches (maps on the slide grid) |
+| 6. Lymph-node slides | Has the cancer spread to a node? (staging) | CAMELYON17, 5 Dutch hospitals | leave-one-hospital-out | attention-MIL AUC per unseen hospital 0.91–0.98 (pooled 0.954, ImageNet-ResNet50 patch features; the pathology model CHIEF gave 0.950); patient level 0.952 | attention over tissue patches (maps on the slide grid) |
 
 **Fusion:**
 - Posterior odds = pre-test odds × Π LR.
 - Each LR comes from Platt scaling of the module's held-out scores (class-balanced), capped at log10 of the smaller validation class size.
+- The held-out scores are the most external ones available: tissue RNA on GSE58135 + GTEx, ultrasound on each hospital scored by a model that never saw it, the whole mammogram on MIAS (another country, film). The mammogram's LR is therefore close to 1: it barely moves the result, because it did not transfer.
 - Multiplying assumes the tests' errors are independent given the truth. This was checked where two tests were measured on the same women (`results_fusion_check.md`: ultrasound AI and radiologist BI-RADS, two hospitals):
-  - the errors were partly shared (Spearman 0.1–0.3);
-  - the combined probability was off by up to 0.25 across hospitals;
-  - adding the AI improved BI-RADS in Brazil (0.891 → 0.918) but not in Poland (0.930 → 0.896).
+  - the errors were partly shared (Spearman 0.1–0.4);
+  - the combined probability was off by up to 0.45 in some score ranges across hospitals;
+  - adding the AI improved BI-RADS in Brazil (0.891 → 0.921) and matched it in Poland (0.930 → 0.927 product, 0.940 stacked).
 - So the app presents the final number as an illustration of how evidence combines, not as a calibrated risk.
 
 ## What did not work (kept as evidence)
@@ -57,7 +58,7 @@ Data lives on `H:\unicancer-data` (not in git). Each script writes its own resul
 | Risk | `risk_bcsc.py` |
 | Blood | `blood_mirna.py`, `blood_gse211692.py` (+ `blood_gse211692_months.py`), `blood_gse255660.py` |
 | Mammogram | `mammo_dmid.py`, `mammo_mias.py` (`MIAS_SCALE=phys` for matched scale), `mammo_roi_lodo.py`, `mammo_roi_demo.py`, `download_cmmd.py`, `mammo_cmmd.py` |
-| Ultrasound | `us_extract.py` (per cohort manifest), `us_detect.py`, `us_lodo.py`, `fusion_check.py` |
+| Ultrasound | `us_extract.py` (per cohort manifest), `us_detect.py`, `us_lodo.py`, `us_lodo_extra.py` (builds the app bundle), `fusion_check.py` |
 | Tissue RNA | `healthy_vs_cancer.py`, `external_gse58135.py`, `export_detection_model.py` |
 | Slides | `download_camelyon_feats.py`, `slides_camelyon.py` (`SLIDE_ENC=chief` or `r50`), `slides_attention_maps.py` |
 | Fusion calibration and demo cases | `calibrate_lr.py` |
@@ -85,7 +86,7 @@ The same lesson showed up in every image modality: **models that look at the les
 
 | Modality | Whole image on an unseen site | Lesion / region on an unseen site |
 |---|---|---|
-| Ultrasound | 0.60–0.75 | 0.75–0.81 |
+| Ultrasound | 0.60–0.75 | 0.78–0.88 |
 | Mammography | 0.52–0.56 (film) | 0.71 (DMID→MIAS) |
 | Histology patches | ≈ 0.5 | (patch = region; failed across labs) |
 | Lymph-node slides | (attention over all patches, 5 hospitals) | 0.90–0.99 per unseen hospital |
