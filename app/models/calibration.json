@@ -40,5 +40,89 @@
     "observed_balanced": 1.0
    }
   ]
+ },
+ "ultrasound": {
+  "a": 0.4014901977833902,
+  "b": 0.33965143575875467,
+  "cap_log10": 2.8129133566428557,
+  "n_pos": 650,
+  "n_neg": 1313,
+  "source": "BUSI + BrEaST + BUS-BRA patients, each scored by a model trained on the other two hospitals",
+  "title": "Breast ultrasound (marked lesion)",
+  "level": "lesion",
+  "reliability": [
+   {
+    "quintile": 1,
+    "n": 393,
+    "mean_pred_balanced": 0.191,
+    "observed_balanced": 0.174
+   },
+   {
+    "quintile": 2,
+    "n": 392,
+    "mean_pred_balanced": 0.358,
+    "observed_balanced": 0.32
+   },
+   {
+    "quintile": 3,
+    "n": 393,
+    "mean_pred_balanced": 0.451,
+    "observed_balanced": 0.418
+   },
+   {
+    "quintile": 4,
+    "n": 392,
+    "mean_pred_balanced": 0.554,
+    "observed_balanced": 0.629
+   },
+   {
+    "quintile": 5,
+    "n": 393,
+    "mean_pred_balanced": 0.786,
+    "observed_balanced": 0.792
+   }
+  ]
+ },
+ "mammo": {
+  "a": 0.7847050386193294,
+  "b": 0.47365215673700767,
+  "cap_log10": 2.113943352306837,
+  "n_pos": 130,
+  "n_neg": 346,
+  "source": "DMID (India), out-of-fold scores, grouped CV within one hospital (internal only)",
+  "title": "Mammogram (one view)",
+  "level": "image",
+  "reliability": [
+   {
+    "quintile": 1,
+    "n": 95,
+    "mean_pred_balanced": 0.107,
+    "observed_balanced": 0.08
+   },
+   {
+    "quintile": 2,
+    "n": 95,
+    "mean_pred_balanced": 0.237,
+    "observed_balanced": 0.197
+   },
+   {
+    "quintile": 3,
+    "n": 96,
+    "mean_pred_balanced": 0.373,
+    "observed_balanced": 0.442
+   },
+   {
+    "quintile": 4,
+    "n": 94,
+    "mean_pred_balanced": 0.561,
+    "observed_balanced": 0.567
+   },
+   {
+    "quintile": 5,
+    "n": 96,
+    "mean_pred_balanced": 0.852,
+    "observed_balanced": 0.854
+   }
+  ]
  }
 }

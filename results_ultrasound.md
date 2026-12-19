@@ -29,8 +29,10 @@ The penalty is chosen on grouped CV only (never on the external sets): cancer vs
 
 | Test set | n images (malignant / benign / normal) | AUC malignant vs rest (95% CI) | Sensitivity (p ≥ 0.5) | Specificity (p ≥ 0.5) |
 |---|---|---|---|---|
-| BrEaST-Lesions_USG (Poland) | not available | | | |
-| BUS-BRA (Brazil) | not available | | | |
+| BrEaST-Lesions_USG (Poland), per patient (n=256) | 98 / 154 / 4 | 0.647 (0.577-0.714) | 0.235 | 0.861 |
+| BrEaST-Lesions_USG (Poland): **radiologist BI-RADS** on the same patients (n=256) | | 0.932 (0.899-0.959) | BI-RADS ≥ 4a: 1.000 | 0.449 |
+| BUS-BRA (Brazil), per patient (n=1064) | 607 / 1268 / 0 | 0.595 (0.560-0.633) | 0.436 | 0.665 |
+| BUS-BRA (Brazil): **radiologist BI-RADS** on the same patients (n=1064) | | 0.891 (0.872-0.908) | BI-RADS ≥ 4a: 0.936 | 0.777 |
 
 ## U3. Does the explanation point at the lesion? (held-out BUSI images with a lesion mask)
 
@@ -46,4 +48,4 @@ Class activation maps (8×8 grid) from the fold model that did not see the image
 - Frozen ImageNet features with a linear head; no fine-tuning.
 - Research baseline, not clinical validation.
 
-Runtime 261 s. Scripts: scripts/us_extract.py, scripts/us_detect.py.
+Runtime 387 s. Scripts: scripts/us_extract.py, scripts/us_detect.py.

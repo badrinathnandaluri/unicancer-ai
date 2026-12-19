@@ -1,4 +1,98 @@
-# UNICANCER AI: TCGA-BRCA patient-linked dataset (rebuilt)
+# UNICANCER AI: multi-modal breast cancer evidence system with explanations
+
+UNICANCER AI estimates how likely it is that a woman has breast cancer by combining several kinds of evidence, the way a clinician combines test results. Each module is a separate model, trained on public data, tested on data it never saw (other hospitals, labs or countries wherever that was possible), and each explains its own output. A fusion layer turns each module's score into a likelihood ratio and updates the probability step by step. A waterfall chart shows how much each result moved it.
+
+It is a research prototype, not a medical device.
+
+## The pathway and what each module achieved
+
+Every number below is from data the model did not train on. The `results_*.md` files hold the full tables, controls and caveats.
+
+| Stage | Question | Data | How it was tested | Result | Explanation shown |
+|---|---|---|---|---|---|
+| 1. Risk factors | How common is cancer in women like her? | BCSC, 2.39 M US screening mammograms | official held-out rows | AUC 0.639 (age alone 0.603); expected 4.86 vs observed 4.80 per 1,000 | each factor's push up or down vs the average woman |
+| 2. Blood (serum miRNA) | Does her blood carry a cancer signal? | GSE73002, GSE211692, GSE255660 | confound probes; prospective cohort | **not used**: the published near-perfect AUCs came from collection site, batch and date; prospective AUC 0.50–0.58 ≈ age alone | the confound evidence |
+| 3a. Mammogram, whole image | Is there a cancer in this image, and where? | DMID (India), 510 digital images | grouped CV (blocks of consecutive images); external: MIAS (UK, film), CMMD (China, digital) | internal AUC 0.826; **MIAS 0.52–0.56 (fails on film)**; CMMD ⟨CMMD⟩ | exact per-tile contributions (tile map); top tile hits the cancer 58% vs 39% by chance (internal) |
+| 3b. Mammogram, marked finding | Is this marked finding malignant? | DMID + MIAS findings | train on one site, test on the other | DMID→MIAS 0.712; MIAS→DMID 0.556 | class activation map over the finding |
+| 4. Ultrasound | Is this marked lesion malignant? | BUSI (Egypt), BrEaST (Poland), BUS-BRA (Brazil) | leave-one-hospital-out | lesion-region AUC 0.807 / 0.755 / 0.752 on the unseen hospital; radiologist BI-RADS 0.930 / 0.891 | class activation map over the lesion |
+| 5. Biopsy tissue RNA | Is this tissue tumor? | TCGA (train), GSE58135 and GTEx (test) | external lab and pipeline | tumor vs adjacent AUC 0.996; tumors called 83/84, healthy GTEx 0/80, adjacent 4/51 | per-gene contributions |
+| 6. Lymph-node slides | Has the cancer spread to a node? (staging) | CAMELYON17, 5 Dutch hospitals | leave-one-hospital-out | ⟨SLIDES⟩ | attention over tissue patches (maps on the slide grid) |
+
+**Fusion:**
+- Posterior odds = pre-test odds × Π LR.
+- Each LR comes from Platt scaling of the module's held-out scores (class-balanced), capped at log10 of the smaller validation class size.
+- Multiplying assumes the tests' errors are independent given the truth. This was checked where two tests were measured on the same women (`results_fusion_check.md`: ultrasound AI and radiologist BI-RADS, two hospitals):
+  - the errors were partly shared (Spearman 0.1–0.3);
+  - the combined probability was off by up to 0.25 across hospitals;
+  - adding the AI improved BI-RADS in Brazil (0.891 → 0.918) but not in Poland (0.930 → 0.896).
+- So the app presents the final number as an illustration of how evidence combines, not as a calibrated risk.
+
+## What did not work (kept as evidence)
+
+- **Blood miRNA:**
+  - GSE73002: perfect separation was a site and batch artifact. Hospital non-cancer patients were called cancer 100% of the time, and the authors' own train→test batches gave AUC 0.506.
+  - GSE211692: every control source separates from the hospital patients with AUC 1.000, and all breast cancers came from one year and one chip lot.
+  - GSE255660, prospective: no signal beyond age (`results_blood*.md`).
+- **Histology patches across labs:** BreakHis, BACH and IDC detectors fall to chance in other labs, even with grayscale or per-site normalisation (`results_loso*.md`).
+- **Whole-image mammography:** the DMID model reached 0.83 inside DMID but 0.52–0.56 on UK film, calling most normal films cancer (`results_mammo_mias*.md`).
+- **Whole-image ultrasound:** trained in one hospital, it gave AUC 0.60–0.65 in two others. Lesion-region crops and multi-hospital training fixed most of this (`results_ultrasound*.md`).
+- **TCGA tumor vs GTEx healthy, naive:** it learned the data source (`results_healthy.md`).
+
+## Run the app
+
+```
+python -P -E -m uvicorn --app-dir app server:app --port 8765
+```
+
+Then open http://127.0.0.1:8765. The tabs are Overview, Person work-up (fusion waterfall), Mammogram, Ultrasound, Tissue RNA, Lymph nodes, Blood (negative result) and Evidence (all results files).
+
+The app needs only the files in `app/models` and `app/data`. The image modules download the ImageNet ResNet50 weights (timm `resnet50.a1_in1k`) on first use.
+
+## Reproduce
+
+Data lives on `H:\unicancer-data` (not in git). Each script writes its own results file; `WORKLOG.md` is the full chronological log of the run that built this version.
+
+| Module | Scripts (in order) |
+|---|---|
+| Risk | `risk_bcsc.py` |
+| Blood | `blood_mirna.py`, `blood_gse211692.py` (+ `blood_gse211692_months.py`), `blood_gse255660.py` |
+| Mammogram | `mammo_dmid.py`, `mammo_mias.py` (`MIAS_SCALE=phys` for matched scale), `mammo_roi_lodo.py`, `mammo_roi_demo.py`, `download_cmmd.py`, `mammo_cmmd.py` |
+| Ultrasound | `us_extract.py` (per cohort manifest), `us_detect.py`, `us_lodo.py`, `fusion_check.py` |
+| Tissue RNA | `healthy_vs_cancer.py`, `external_gse58135.py`, `export_detection_model.py` |
+| Slides | `download_camelyon_feats.py`, `slides_camelyon.py` (`SLIDE_ENC=chief` or `r50`), `slides_attention_maps.py` |
+| Fusion calibration and demo cases | `calibrate_lr.py` |
+
+## Data sources and licences (all public)
+
+- BCSC Risk Estimation Dataset (NCI-funded BCSC; Barlow et al. 2006).
+- DMID (figshare).
+- CMMD (TCIA, CC BY 4.0; Cui et al. 2021).
+- MIAS (Suckling et al. 1994).
+- BUSI (Al-Dhabyani et al. 2020).
+- BrEaST-Lesions_USG (TCIA).
+- BUS-BRA (Zenodo).
+- TCGA-BRCA and GTEx via UCSC Xena Toil.
+- GEO GSE58135, GSE73002, GSE211692, GSE255660.
+- CAMELYON17 patch features (Hugging Face `Dearcat/CPathPatchFeature`).
+
+The VinDr-Mammo copy on Hugging Face was deliberately not used (data-use agreement).
+
+---
+
+## The pattern across modalities
+
+The same lesson showed up in every image modality: **models that look at the lesion transfer between hospitals; models that look at the whole image learn the hospital.**
+
+| Modality | Whole image on an unseen site | Lesion / region on an unseen site |
+|---|---|---|
+| Ultrasound | 0.60–0.75 | 0.75–0.81 |
+| Mammography | 0.52–0.56 (film) | 0.71 (DMID→MIAS) |
+| Histology patches | ≈ 0.5 | (patch = region; failed across labs) |
+| Lymph-node slides | (attention over all patches, 5 hospitals) | 0.90–0.99 per unseen hospital |
+
+Training on several sites helped too: ultrasound ROI from two hospitals beat ROI from one by 0.04–0.05 every time.
+
+# Project history: earlier experiments (TCGA-BRCA linked dataset and first detectors)
 
 Data lives on `H:\unicancer-data\` (old HDD, ~36 MB/s, USB 2.0 class). Code and small reports live here.
 

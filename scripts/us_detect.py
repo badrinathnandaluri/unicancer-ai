@@ -150,6 +150,15 @@ def main():
                      f"{auc:.3f} ({ci[0]:.3f}-{ci[1]:.3f}) | {sens:.3f} | {spec:.3f} |")
         ext_scores[name] = (dfp.y.values, dfp.p.values)
         P("external", name, round(auc, 3), ci.round(3), "sens", round(sens, 3), "spec", round(spec, 3))
+        if "birads" in d:
+            order = {"1": 1, "2": 2, "3": 3, "4": 4.5, "4a": 4, "4b": 4.5, "4c": 5, "5": 6, "6": 7}
+            br = np.array([order.get(str(v).strip().lower().replace(".0", ""), np.nan) for v in d["birads"]])
+            dfr = pd.DataFrame({"g": d["group"], "y": yy, "b": br}).dropna().groupby("g").agg(y=("y", "max"), b=("b", "max"))
+            if len(dfr) and dfr.y.nunique() == 2:
+                rci = boot_ci(dfr.y.values, dfr.b.values)
+                lines.append(f"| {title}: **radiologist BI-RADS** on the same patients (n={len(dfr)}) | | "
+                             f"{roc_auc_score(dfr.y, dfr.b):.3f} ({rci[0]:.3f}-{rci[1]:.3f}) | BI-RADS ≥ 4a: {(dfr.b[dfr.y==1]>=4).mean():.3f} | {(dfr.b[dfr.y==0]<4).mean():.3f} |")
+                P("BI-RADS", name, round(roc_auc_score(dfr.y, dfr.b), 3))
     lines.append("")
 
     # ---------- U3 CAM pointing game on held-out BUSI lesion images

@@ -1,7 +1,8 @@
 """Download pre-extracted CAMELYON patch features from Hugging Face Dearcat/CPathPatchFeature (Apache-2.0).
 
-usage: python -P -E scripts/download_camelyon_feats.py <encoder> <pattern> <outdir>
-  e.g. chief patient_ H:/unicancer-data/camelyon/c17_chief     (CAMELYON17, 5 hospitals)
+usage: python -P -E scripts/download_camelyon_feats.py <folder> <pattern> <outdir>
+  e.g. chief/pt_files patient_ H:/unicancer-data/camelyon/c17_chief     (CAMELYON17 features, 5 hospitals)
+       patches patient_ H:/unicancer-data/camelyon/c17_coords             (patch coordinates, h5)
 Resumable: skips files whose size already matches; writes to .part then renames. Logs to stdout.
 Files are pickled torch tensors: load them only with torch.load(..., weights_only=True).
 """
@@ -12,8 +13,8 @@ import sys
 import time
 import urllib.request
 
-API = "https://huggingface.co/api/datasets/Dearcat/CPathPatchFeature/tree/main/camelyon/{enc}/pt_files"
-RES = "https://huggingface.co/datasets/Dearcat/CPathPatchFeature/resolve/main/camelyon/{enc}/pt_files/{name}"
+API = "https://huggingface.co/api/datasets/Dearcat/CPathPatchFeature/tree/main/camelyon/{enc}"
+RES = "https://huggingface.co/datasets/Dearcat/CPathPatchFeature/resolve/main/camelyon/{enc}/{name}"
 
 
 def list_files(enc):

@@ -1,0 +1,17 @@
+[     3s] images 510 {'normal': 200, 'benign': 146, 'malignant': 130, 'undefined': 34}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[    14s] tiles (4454, 2048)
+[   178s] roi 50/408
+[   343s] roi 100/408
+[   469s] roi 150/408
+[   503s] roi 200/408
+[   547s] roi 250/408
+[   579s] roi 300/408
+[   616s] roi 350/408
+[   652s] roi 400/408
+[   656s] roi (408, 2048)
+[  1353s] A. cancer in the image (malignant vs normal + benign) {'mean-pool LR': '0.826 ± 0.009', 'max-pool LR': '0.854 ± 0.006', 'attention MIL': '0.731 ± 0.011'}
+[  2174s] B. any finding vs normal {'mean-pool LR': '0.753 ± 0.003', 'max-pool LR': '0.751 ± 0.005', 'attention MIL': '0.680 ± 0.026'}
+[  2186s] pointing 0.578125 0.4609375 0.39110427333083586
+[  2192s] roi 0.860 ± 0.008 0.882991202346041
+[  2194s] wrote D:/git practice/unicancer-ai/results_mammo_dmid.md D:/git practice/unicancer-ai/app/models/mammo_v1.joblib D:/git practice/unicancer-ai/app/data/mammo_demo.json

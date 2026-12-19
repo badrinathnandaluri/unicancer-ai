@@ -1,0 +1,26 @@
+pass1 0/498 1s
+pass1 50/498 41s
+pass1 100/498 69s
+pass1 150/498 112s
+pass1 200/498 159s
+pass1 250/498 225s
+pass1 300/498 278s
+pass1 350/498 328s
+pass1 400/498 372s
+pass1 450/498 420s
+PCA var kept 0.96
+pass2 0/498 488s
+pass2 50/498 528s
+pass2 100/498 559s
+pass2 150/498 606s
+pass2 200/498 656s
+pass2 250/498 723s
+pass2 300/498 776s
+pass2 350/498 826s
+pass2 400/498 869s
+pass2 450/498 915s
+slides 498 {np.str_('itc'): np.int64(36), np.str_('macro'): np.int64(86), np.str_('micro'): np.int64(59), np.str_('negative'): np.int64(317)} PCA var 0.96
+centre 0 done 2202s {'mean-pool LR': 0.801, 'max-pool LR': 0.87, 'ABMIL': 0.981}
+centre 1 done 3141s {'mean-pool LR': 0.597, 'max-pool LR': 0.634, 'ABMIL': 0.913}
+centre 2 done 4385s {'mean-pool LR': 0.627, 'max-pool LR': 0.641, 'ABMIL': 0.961}
+centre 3 done 5553s {'mean-pool LR': 0.827, 'max-pool LR': 0.865, 'ABMIL': 0.984}

@@ -1,0 +1,28 @@
+pass1 0/494 0s
+pass1 50/494 21s
+pass1 100/494 46s
+pass1 150/494 82s
+pass1 200/494 116s
+pass1 250/494 142s
+pass1 300/494 169s
+pass1 350/494 204s
+pass1 400/494 237s
+pass1 450/494 274s
+PCA var kept 0.947
+pass2 0/494 319s
+pass2 50/494 353s
+pass2 100/494 387s
+pass2 150/494 430s
+pass2 200/494 473s
+pass2 250/494 505s
+pass2 300/494 539s
+pass2 350/494 583s
+pass2 400/494 624s
+pass2 450/494 663s
+slides 494 {np.str_('itc'): np.int64(36), np.str_('macro'): np.int64(85), np.str_('micro'): np.int64(57), np.str_('negative'): np.int64(316)} PCA var 0.947
+centre 0 done 1348s {'mean-pool LR': 0.868, 'max-pool LR': 0.938, 'ABMIL': 0.99}
+centre 1 done 1916s {'mean-pool LR': 0.613, 'max-pool LR': 0.664, 'ABMIL': 0.904}
+centre 2 done 2598s {'mean-pool LR': 0.81, 'max-pool LR': 0.832, 'ABMIL': 0.947}
+centre 3 done 3215s {'mean-pool LR': 0.846, 'max-pool LR': 0.934, 'ABMIL': 0.995}
+centre 4 done 3791s {'mean-pool LR': 0.921, 'max-pool LR': 0.983, 'ABMIL': 0.992}
+wrote D:/git practice/unicancer-ai/results_slides_camelyon17.md

@@ -28,10 +28,14 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 C = "H:/unicancer-data/camelyon"
-FEAT = f"{C}/c17_chief"
-CACHE = f"{C}/c17_chief_pca128.npz"
-OUT = "D:/git practice/unicancer-ai/results_slides_camelyon17.md"
-MODEL = "D:/git practice/unicancer-ai/app/models/slides_c17_abmil.pt"
+ENC = os.environ.get("SLIDE_ENC", "chief")  # chief (CHIEF, 768-d) or r50 (ImageNet ResNet50, 1024-d)
+SUF = "" if ENC == "chief" else f"_{ENC}"
+FEAT = f"{C}/c17_{ENC}"
+CACHE = f"{C}/c17_{ENC}_pca128.npz"
+OUT = f"D:/git practice/unicancer-ai/results_slides_camelyon17{SUF}.md"
+MODEL = f"D:/git practice/unicancer-ai/app/models/slides_c17_abmil{SUF}.pt"
+DEMO_JSON = f"D:/git practice/unicancer-ai/app/data/slides_demo{SUF}.json"
+ENC_NAME = {"chief": "CHIEF pathology foundation model (768-d)", "r50": "ImageNet ResNet50 (1024-d)"}[ENC]
 T0 = time.time()
 torch.set_num_threads(2)
 
@@ -60,13 +64,16 @@ def build_cache(lab):
             print(f"pass1 {i}/{len(lab)} {time.time()-T0:.0f}s", flush=True)
     pca = PCA(128, random_state=0).fit(np.vstack(samp))
     print("PCA var kept", pca.explained_variance_ratio_.sum().round(3), flush=True)
-    proj, off = [], [0]
+    del samp
+    off = np.concatenate([[0], np.cumsum(counts)])
+    proj = np.empty((off[-1], 128), np.float16)  # preallocated: no list + vstack double copy
     for i, s in enumerate(lab["slide"]):
         x = torch.load(files[s], weights_only=True, map_location="cpu").numpy().astype(np.float32)
-        proj.append(pca.transform(x).astype(np.float16)); off.append(off[-1] + len(x))
+        assert len(x) == counts[i]
+        proj[off[i]:off[i + 1]] = pca.transform(x).astype(np.float16)
         if i % 50 == 0:
             print(f"pass2 {i}/{len(lab)} {time.time()-T0:.0f}s", flush=True)
-    d = {"P": np.vstack(proj), "off": np.array(off), "mean": np.array(means), "max": np.array(maxs),
+    d = {"P": proj, "off": off, "mean": np.array(means), "max": np.array(maxs),
          "slide": lab["slide"].values.astype(str), "pid": lab["pid"].values.astype(str), "label": lab["label"].values.astype(str),
          "center": lab["center"].values, "pca_mean": pca.mean_.astype(np.float32), "pca_comp": pca.components_.astype(np.float32),
          "pca_var": pca.explained_variance_ratio_.astype(np.float32)}
@@ -141,7 +148,7 @@ def main():
                                                      for k, v in scores.items()})
     L = ["# Tissue expert: lymph-node metastasis on whole slides (CAMELYON17)", "",
          "Data: CAMELYON17 training set, 5 Dutch hospitals x 20 patients x 5 lymph-node slides "
-         f"({len(lab)} slides with features). Labels from the official stages.csv. Features: CHIEF (768-d) per tissue patch, "
+         f"({len(lab)} slides with features). Labels from the official stages.csv. Features: " + ENC_NAME + " per tissue patch, "
          f"from HF Dearcat/CPathPatchFeature; PCA to 128-d keeps {d['pca_var'].sum():.1%} of variance (fitted without labels). "
          "Validation: **leave-one-hospital-out** — every score below comes from a model that never saw that hospital.", "",
          "Slide counts: " + ", ".join(f"{k} {v}" for k, v in zip(*np.unique(lab, return_counts=True))) + ".", "",
@@ -166,7 +173,7 @@ def main():
     # final model on all hospitals for the app
     allidx = np.where(use)[0]
     final = train_abmil(d, allidx, y_all[allidx])
-    torch.save({"state": final.state_dict(), "pca_mean": d["pca_mean"], "pca_comp": d["pca_comp"], "version": "slides-c17-abmil-v1",
+    torch.save({"state": final.state_dict(), "pca_mean": d["pca_mean"], "pca_comp": d["pca_comp"], "version": f"slides-c17-abmil-{ENC}-v1",
                 "loho_scores": {k: v.tolist() for k, v in scores.items()}, "labels": lab.tolist(), "centers": cen.tolist(),
                 "slides": d["slide"].tolist()}, MODEL)
     np.save(f"{C}/c17_loho_scores.npy", np.vstack([scores[k] for k in scores]))
@@ -181,7 +188,7 @@ def main():
     import json
     s = scores["ABMIL"]
     per = [roc_auc_score(y_all[(cen == c) & use], s[(cen == c) & use]) for c in np.unique(cen)]
-    demo = {"description": "Lymph-node whole slides from 5 Dutch hospitals (CAMELYON17). Each slide was scored by an attention-MIL model "
+    demo = {"encoder": ENC_NAME, "description": "Lymph-node whole slides from 5 Dutch hospitals (CAMELYON17). Each slide was scored by an attention-MIL model "
                            "trained on the other four hospitals only. 'Metastasis' = micro- or macro-metastasis; ITC = isolated tumour cells.",
             "summary": [{"name": "Slide AUC, pooled", "value": f"{roc_auc_score(y_all[use], s[use]):.3f}", "note": "metastasis vs negative"},
                         {"name": "Worst hospital", "value": f"{min(per):.3f}", "note": "AUC on a hospital never seen"},
@@ -191,7 +198,7 @@ def main():
             "caveats": ["These are lymph nodes of women already diagnosed with breast cancer: the question is spread (staging), not first diagnosis.",
                         "Five hospitals in one country. Micro-metastases (under 2 mm) are much harder than macro-metastases.",
                         "Research prototype, not a diagnosis."]}
-    with open("D:/git practice/unicancer-ai/app/data/slides_demo.json", "w") as fh:
+    with open(DEMO_JSON, "w") as fh:
         json.dump(demo, fh)
     P("wrote", OUT)
 

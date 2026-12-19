@@ -101,4 +101,7 @@ def combine(pretest, evidences):
     return {"pretest": pretest, "posterior": post, "verdict": verdict, "waterfall": steps,
             "evidence": [asdict(e) for e in evidences],
             "assumption": "Test results are combined as independent likelihood ratios (each test validated separately; "
-                          "no public dataset has all tests on the same people)."}
+                          "no public dataset has all tests on the same people). Where two tests were measured on the same "
+                          "women (ultrasound AI + radiologist BI-RADS, two hospitals), their errors were partly shared "
+                          "(Spearman 0.1-0.3) and the multiplied result was off by up to 0.25 in probability: read the "
+                          "final number as an illustration of how the evidence combines, not as a calibrated risk."}

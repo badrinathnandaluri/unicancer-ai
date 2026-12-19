@@ -1,0 +1,27 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+roi busi 200 98s
+roi busi 400 194s
+roi busi 600 310s
+busi roi images 647
+roi breast 200 469s
+breast roi images 252
+roi busbra 200 621s
+roi busbra 400 716s
+roi busbra 600 800s
+roi busbra 800 888s
+roi busbra 1000 988s
+roi busbra 1200 1087s
+roi busbra 1400 1192s
+roi busbra 1600 1298s
+roi busbra 1800 1404s
+busbra roi images 1875
+busi ['breast', 'busbra'] ['0.748 (0.708-0.790)', '0.807 (0.771-0.840)']
+busi ['breast'] ['0.612 (0.564-0.657)', '0.763 (0.724-0.798)']
+busi ['busbra'] ['0.701 (0.655-0.747)', '0.758 (0.718-0.796)']
+breast ['busi', 'busbra'] ['0.625 (0.554-0.694)', '0.755 (0.696-0.816)']
+breast ['busi'] ['0.672 (0.606-0.734)', '0.712 (0.643-0.777)']
+breast ['busbra'] ['0.589 (0.514-0.660)', '0.707 (0.644-0.774)']
+busbra ['busi', 'breast'] ['0.600 (0.565-0.634)', '0.752 (0.720-0.784)']
+busbra ['busi'] ['0.600 (0.565-0.636)', '0.711 (0.676-0.744)']
+busbra ['breast'] ['0.544 (0.507-0.579)', '0.700 (0.665-0.731)']
+wrote D:/git practice/unicancer-ai/results_ultrasound_lodo.md D:/git practice/unicancer-ai/app/models/ultrasound_roi_v2.joblib

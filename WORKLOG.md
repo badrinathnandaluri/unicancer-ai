@@ -87,8 +87,157 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
   - CAM pointing game: the peak lands in the lesion mask 0.245 of the time vs a 0.100 baseline. The frozen-feature model leans on context. Consider fine-tuning.
   - External sets are still downloading: BrEaST from TCIA (slow, about 30 KB/s), then BUS-BRA.
 
+- **BLOOD RESULT 3 (results_blood_gse211692.md, women only):**
+  - Every control source (NB, M, XA, CHC) is separable from hospital benign patients and from breast cancer with AUC 1.000.
+  - Breast cancer vs hospital benign: 0.935 overall, but only 0.61 and 0.89 within single months.
+  - Breast cancer vs other cancers: 0.998; all 2015 breast cancer arrays are on one chip lot, SH4Y.
+  - **Final blood decision: no serum-miRNA module as evidence.** The UI "Blood" tab explains the negative result.
+- **APP (multi-modal) built:**
+  - `app/server.py` endpoints:
+    - risk: `/api/risk/schema`, `POST /api/risk`
+    - tissue RNA (existing): `/api/cases`
+    - ultrasound: `/api/us/cases`, `/api/us/cases/{id}`, `POST /api/us/predict` (data-URL image)
+    - lymph nodes: `/api/slides` (reads `app/data/slides_demo.json`)
+    - fusion: `POST /api/fusion` (pretest or risk_answers, plus ultrasound case or p, plus RNA case or p)
+    - evidence: `/api/evidence/{key}`
+  - `app/risk.py`: RiskModel with per-factor contributions vs the average woman.
+  - `app/ultrasound.py`: UltrasoundPredictor with exact CAM overlay as a PNG data URL; the backbone loads lazily.
+  - `app/fusion.py`: LR combination and waterfall.
+  - `app/static/index.html` + `app.js`: tabs Overview / Person work-up / Ultrasound / Tissue RNA / Lymph nodes / Blood / Evidence.
+  - `scripts/calibrate_lr.py` writes `app/models/calibration.json` and copies the external ultrasound demo images to `app/data/us_demo/`.
+  - Tissue RNA calibration: a = 0.821, b = −0.871, cap 10^1.92. Reliability per quintile is fine.
+  - Smoke test: all endpoints return 200; slides returns 404 until built. Fusion example: pretest 1.0% plus tumor RNA (LR 78) gives 45%.
+- Mammography (DMID) is deferred: no patient ids (views of one woman could leak). Queue its download after CAMELYON17 if time allows.
+
+- Downloads done:
+  - CAMELYON17 CHIEF: 494/494, 8.2 GB → `H:\unicancer-data\camelyon\c17_chief`.
+  - C17 patch coordinates: 500 h5 → `c17_coords`.
+  - BrEaST: 256 patients, BI-RADS included → `ultrasound/breast/raw` and `manifests/breast.csv`; features in `feats_breast.npz`.
+  - BUS-BRA: 1,875 images, 1,064 patients, BI-RADS, 4 devices → `ultrasound/busbra/raw/BUSBRA` and `manifests/busbra.csv`.
+- **Coordinates do NOT match CHIEF features:** patient_000_node_0 has 4,682 coordinates vs 3,838 CHIEF patches. Only r50 (1024-d) matches 4,682.
+  - So spatial attention maps need r50 features. Downloading C17 r50 (15 GB) → `c17_r50` (log `logs/dl_c17_r50.log`).
+  - This also gives a CHIEF vs ImageNet-ResNet50 encoder comparison.
+  - `scripts/slides_attention_maps.py` currently assumes the coordinates match the features. **Must switch it to r50** (cache and model) before use.
+- Mammography downloads running in the background (`logs/dl_mammo.log`): DMID TIFF 4.6 GB → `H:\unicancer-data\mammo\dmid`; MIAS 1.5 GB → `mammo/mias`. Analysis is optional.
+- New scripts:
+  - `scripts/fusion_check.py`: radiologist BI-RADS + AI score on the same women, cross-cohort; tests the LR-product assumption.
+  - `scripts/us_finetune.py`: fine-tuned ResNet18, CAM-exact.
+- Running (03:20): BUS-BRA feature extraction and `slides_camelyon.py` (PCA-128 keeps 94.7% of variance).
+
+### 03:40 — ultrasound external result (bad) and the remedy
+- `us_detect.py` re-run with both external sets (`results_ultrasound.md`, `ultrasound_v1.joblib` now holds the external scores):
+  - BUSI-trained model on **BrEaST: AUC 0.647** (0.577–0.714); radiologist BI-RADS on the same patients 0.932.
+  - On **BUS-BRA: AUC 0.595** (0.560–0.633); BI-RADS 0.891.
+  - So the BUSI model does NOT transfer to other hospitals. Its CV 0.90 was a one-hospital number. This matches the CAM test (pointing 0.245: the model leans on context, not the lesion).
+- Remedy under test: `scripts/us_lodo.py` (running, `logs/us_lodo.log`).
+  - Lesion-region crops (ROI from the radiologist's mask, 25% margin), so the model sees the lesion rather than the whole screen.
+  - Multi-site training, judged by leave-one-dataset-out: train on two cohorts, test on the third.
+  - If ROI + multi-site is clearly better, the app's ultrasound module becomes "second reader of a marked lesion" (`ultrasound_roi_v2.joblib`) and the calibration uses its LODO scores.
+- Slides (CHIEF, LOHO): centre 0 done after 1,348 s: mean-pool 0.868, max-pool 0.938, ABMIL 0.990. Four more centres, about 1.5 h.
+- Downloads: DMID TIFF done (4.6 GB). MIAS is downloading. C17 r50 161/498 (3.2 MB/s).
+- Machine: 2 cores / 4 threads, 11.8 GB RAM (about 2 GB free). So at most two torch jobs at 2 threads each.
+
+### 04:10 — app code for the lesion-ROI ultrasound mode, and mammography prep
+- Ultrasound ROI mode written; it switches on automatically when `app/models/ultrasound_roi_v2.joblib` exists (`US_MODEL=v1` forces the old one):
+  - `app/ultrasound.py`: `square_box`, `overlay_roi`, and `predict_image(im, lesion_box, cohort)`. The `cohort` argument scores demo cases with the model that never saw that hospital.
+  - `app/server.py`: `US_BUNDLE`, `lesion_box` in the upload body, and a fusion note that the ultrasound LR is lesion-level, so a screening-level start is conservative.
+  - `app.js`: `markLesion` canvas (drag a box) for uploads.
+  - `calibrate_lr.py`: ROI branch (LODO scores; demo cases with `lesion_box` + cohort).
+  - `us_lodo.py` now also saves `lodo_models`. **Re-run it once** after the first run finishes (the cached ROI features make it fast) so the bundle has them.
+  - `fusion_check.py` now also covers the ROI model, with a clean protocol: train on BUSI + A, out-of-fold scores on A, test on B.
+- DMID mammography: zip extracted to `H:\unicancer-data\mammo\dmid\raw\TIFF Images` (510 TIFFs, 4751×6000 RGBA; plus a duplicate "IMG279 - Copy" and an `Info.txt`). The zip's .py was not run.
+  - Coordinates use a top-left origin (checked visually: circles fall on the masses).
+  - Labels: Metadata.xlsx gives 200 normal, 146 benign, 130 malignant, 34 undefined. The older `Info.txt` disagrees on 30 findings (16 images).
+  - No patient ids, but consecutive image numbers are one woman's views (e.g. IMG003–006 = the 4 views). So CV groups blocks of 20 consecutive images.
+  - Script `scripts/mammo_dmid.py`:
+    - tiles (4× downscale, 224 px, ResNet50) with mean-pool LR (exact tile contributions), max-pool LR and gated-attention MIL;
+    - controls: shuffled labels, density, view, label-file sensitivity;
+    - pointing game against the malignant circles;
+    - ROI finding-level malignant vs benign, compared with the radiologist's finding type;
+    - outputs `mammo_v1.joblib` and `mammo_demo.json`.
+  - Downscaled PNGs are being generated now (`png4/`).
+- MIAS download is slow (about 180 MB of 1.5 GB at 03:47).
+
+### 04:45 — ultrasound decided: lesion-ROI, three hospitals
+- `results_ultrasound_lodo.md`: patient-level AUC on the held-out hospital, trained on the other two:
+
+  | Held out | Whole image | Lesion ROI |
+  |---|---|---|
+  | BUSI | 0.748 | **0.807** |
+  | BrEaST | 0.625 | **0.755** |
+  | BUS-BRA | 0.600 | **0.752** |
+  | Mean | 0.658 | **0.771** |
+
+  Training on two hospitals beats one every time (+0.04 to +0.05 for ROI). Radiologist BI-RADS: 0.930 / 0.891.
+- **Decision: the app uses `ultrasound_roi_v2.joblib`** (lesion box needed).
+  - Calibration comes from the LODO scores: 650 malignant / 1,313 benign patients, a = 0.40, b = 0.34, cap 10^2.81.
+  - 76 demo cases (16 BUSI, 30 BrEaST, 30 BUS-BRA), each with its lesion box and scored by the model that never saw its hospital.
+  - Predictor test OK. Held-out scores for BrEaST malignant demo cases are low (0.05–0.10) where the final model, which trained on them, says 0.8–0.9: this is exactly why the held-out models are used.
+- `results_fusion_check.md` (BI-RADS LR from an ordinal logistic fit; a per-category table broke on 4a/4b/4c):
+  - ROI AI + BI-RADS on BUS-BRA: 0.891 → 0.918. On BrEaST: 0.930 → 0.896 for the product, 0.917 stacked.
+  - Within-class dependence ρ = 0.1–0.3.
+  - Calibration of the LR product across hospitals is off by up to about 0.25. The fusion assumption text in `app/fusion.py` now says so.
+- Server evidence pages added: `ultrasound_lodo`, `fusion_check`, `mammo`.
+- Slides (CHIEF) LOHO, centres 0–3, ABMIL: 0.990, 0.904, 0.947, 0.995. Centre 4 is running.
+- `mammo_dmid.py` running (`logs/mammo_dmid.log`).
+
+### 04:30 — slides (CHIEF) done; mammography modules in progress
+- `results_slides_camelyon17.md` (CHIEF features, leave-one-hospital-out, 494 slides):
+  - ABMIL per-hospital AUC 0.990, 0.904, 0.947, 0.995, 0.992; **pooled 0.950**. Balanced accuracy 0.861. Sensitivity: macro 0.988, micro 0.737. Specificity 0.835.
+  - Max-pool LR pooled 0.877; mean-pool 0.786.
+  - Patient level (most suspicious node): ABMIL AUC 0.938, sensitivity 0.923, specificity 0.457.
+  - Wrote `app/models/slides_c17_abmil.pt` and `app/data/slides_demo.json` (CHIEF scores, no maps).
+- Started: `SLIDE_ENC=r50` run, then `slides_attention_maps.py` (task b9e8j4m5m; logs `slides_c17_r50.log`, `slides_maps.log`).
+- MIAS downloaded (1.6 GB) and extracted to `H:\unicancer-data\mammo\mias\raw\MIASDBv1.21`.
+  - 322 PGM films, 4320 px wide and stored sideways (landscape). Truth table parsed from `00README.pdf` into `mias_findings.csv` and `readme.txt`.
+  - 207 normal, 63 benign, 52 malignant images.
+  - Coordinates use a **bottom-left origin** (checked visually). Odd/even ids are the left/right breasts of one woman (161 women).
+  - Script `scripts/mammo_mias.py`: external test of `mammo_v1` (image level, per woman, pointing) and of the DMID ROI model (finding level). Run it after `mammo_dmid`.
+- App: `app/mammo.py` (MammoPredictor shares the ResNet50 with the ultrasound module; exact tile contributions).
+  - Server: `/api/mammo`, `/api/mammo/truth/{id}`, `POST /api/mammo/predict`, fusion `mammo_case` / `mammo_p`, `INFO.summary` (mammo CV AUC, ultrasound LODO AUCs).
+  - UI: Mammogram tab and work-up step 2. The overview now has 6 stages and the measured fusion caveat.
+  - `calibrate_lr.py` has a mammo branch (out-of-fold, internal only).
+
+### 05:20 — mammography (DMID) done
+- First attempt crashed with a MemoryError: the ROI step ran while the r50 slide job preallocated about 2.5 GB. The tile cache had already been saved.
+- Re-ran with leaner crops (crop the RGBA image first, then convert to L). OK.
+- `results_mammo_dmid.md` (grouped CV, blocks of 20 consecutive images):
+  - **A. cancer in the image** (130 malignant vs 346 normal+benign): mean-pool LR **0.826 ± 0.009** (repeat-0 CI 0.793–0.870); max-pool LR 0.854; attention MIL 0.731.
+  - B. any finding vs normal: 0.753.
+  - Controls: shuffled 0.489; density alone 0.433; view alone 0.548; only images where both label files agree 0.839.
+  - Pointing: the top tile hits the malignant circle in 0.578 of images (MIL attention 0.461; a random breast tile 0.391).
+  - ROI finding level, malignant vs benign: 0.860. The radiologist's finding type alone gives 0.883; both together 0.932.
+- The app uses the mean-pool model (exact tile contributions). Max-pool is about 0.03 higher but has no exact decomposition.
+- `calibrate_lr.py` re-run: mammo a = 0.785, b = 0.474, cap 10^2.11 (out-of-fold, internal only). Ultrasound ROI and tissue RNA unchanged.
+- `mammo_mias.py` started (external test, `logs/mammo_mias.log`).
+- r50 slides: centre 0 ABMIL 0.981 (CHIEF 0.990); max-pool 0.870 (CHIEF 0.938).
+
+### 05:45 — second external mammography set (CMMD) downloading; physical scale
+- **Physical scale:** DMID's 4751×6000 matches a 24×30 cm detector at 50 µm, so the 4× downscale gives 0.2 mm pixels.
+  - MIAS is 50 µm, so ÷4 gives the same physical scale. Resizing to 1500 px tall, as the app does with uploads, gives 0.144 mm (1.4× off).
+  - `mammo_mias.py` now has `MIAS_SCALE=phys` (writes `results_mammo_mias_phys.md`). The default run (1500) is in progress.
+- **CMMD** (TCIA, CC BY 4.0): 1,775 women, GE Senographe DS, DICOM 2294×1914 at 0.094 mm, 8-bit. 22.9 GB. Clinical labels per breast: 1,316 malignant, 556 benign; no normals.
+  - `scripts/download_cmmd.py` uses the public NBIA API (`getImage` per series) with 4 threads and is resumable. It writes to `H:\unicancer-data\mammo\cmmd\raw\<PatientID>\<SeriesUID>\`. Log: `logs/dl_cmmd.log`, about 1.7 MB/s (roughly 1.5 h).
+  - `CMMD_clinicaldata_revision.xlsx` downloaded.
+  - `pydicom` installed (pip, approved).
+  - `scripts/mammo_cmmd.py`: scores every image at 0.2 mm with `mammo_v1` (resumable cache `scores_phys.csv`). Reports breast-level AUC (malignant vs benign), by lesion type, and an age-alone reference.
+- r50 slides: centre 1 ABMIL 0.913 (CHIEF 0.904).
+
+### 06:05 — mammography does not transfer to film; finding-level partly does
+- `results_mammo_mias.md` (whole-image `mammo_v1` on MIAS, nothing fitted on MIAS):
+  - Cancer in the image: AUC **0.524** (0.431–0.611); per woman 0.484.
+  - 62% of normal films are called cancer.
+  - Pointing 0.245 vs random 0.178.
+- `results_mammo_mias_phys.md` (matched physical pixel, 0.2 mm): 0.560 (0.466–0.640). So scale is not the main reason: the film domain is.
+- `results_mammo_roi.md` (finding level, ROI crops):
+  - DMID→MIAS **0.712** (0.608–0.812), against 0.604 for finding type alone.
+  - MIAS→DMID 0.556 (MIAS is small film).
+  - Final ROI model on both sites: `app/models/mammo_roi_v1.joblib`, with the cross-site scores and per-site held-out models.
+- **Pattern across modalities:** lesion-centred models transfer between hospitals far better than whole-image models (ultrasound 0.77 vs 0.66; mammography 0.71 vs 0.52–0.56).
+- CMMD scoring started on the part downloaded so far (`logs/mammo_cmmd.log`, resumable). Download at 1,025/1,775.
+- r50 slides: centre 2 ABMIL 0.961 (CHIEF 0.947).
+
 ## Next
-- GSE211692 control-source analysis (running).
-- Imaging: download BUSI + BrEaST + BUS-BRA, dedupe BUSI with perceptual hashes, extract CNN features, linear head plus CAM. Train on BUSI; test externally on BrEaST and BUS-BRA (malignant vs benign).
-- Blood: inspect GSE211692 metadata (collection groups, sex, age) for a fair control group.
-- Slides: CAMELYON17 leave-one-hospital-out tumor vs negative lymph node (CHIEF features, ABMIL or mean-pool).
+- When `slides_camelyon` (CHIEF) finishes: read `results_slides_camelyon17.md`. When the r50 download finishes: `SLIDE_ENC=r50` run, then `slides_attention_maps.py`. Choose the slide JSON for the app.
+- When `mammo_dmid` finishes: read the results; add the mammography tab and endpoint to the app (precomputed demo plus an upload with tile scoring).
+- Then: start the server, test every tab and endpoint, and commit. Then the README rewrite and the final report. Optionally: MIAS as an external mammography test, and ultrasound fine-tuning.

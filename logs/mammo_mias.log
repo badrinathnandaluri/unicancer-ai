@@ -1,0 +1,11 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[   163s] 40/322
+[   307s] 80/322
+[   486s] 120/322
+[   694s] 160/322
+[   861s] 200/322
+[  1045s] 240/322
+[  1217s] 280/322
+[  1392s] 320/322
+[  1405s] X1 0.5241452991452991 0.48359209597741704
+[  1412s] wrote D:/git practice/unicancer-ai/results_mammo_mias.md

@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct = (p, d=1) => (100*p).toFixed(d) + '%';
 const fmtP = p => p < 0.001 ? (p*1000).toFixed(2) + ' per 1,000' : p < 0.1 ? pct(p, 2) : pct(p, 1);
-let INFO = null, RNA = [], USC = [], RISK_SCHEMA = null;
+let INFO = null, RNA = [], USC = [], RISK_SCHEMA = null, MAM = {}, MAMF = {};
 
 async function api(url, opt) {
   const r = await fetch(url, opt);
@@ -54,32 +54,37 @@ function stageCard(t, status, tagcls, q, how, num) {
   return `<div class="stage"><h4>${t}</h4><span class="tag ${tagcls}">${status}</span><p><b>Question:</b> ${q}</p><p><b>Data:</b> ${how}</p><p>${num}</p></div>`;
 }
 function renderOverview() {
-  const m = INFO.modules, ev = m.tissue_rna.evidence.external_gse58135, cal = INFO.calibration;
-  const usExt = cal.ultrasound ? `External: ${cal.ultrasound.n_pos} cancer / ${cal.ultrasound.n_neg} benign patients` : 'External test pending';
+  const m = INFO.modules, ev = m.tissue_rna.evidence.external_gse58135, cal = INFO.calibration, S = INFO.summary || {};
+  const lodo = S.us_lodo_auc ? Object.entries(S.us_lodo_auc).map(([k, v]) => `${({busi: 'Egypt', breast: 'Poland', busbra: 'Brazil'})[k] || k} ${v}`).join(', ') : '';
+  const usExt = m.ultrasound.needs_lesion_box && lodo ? `AUC on an unseen hospital: ${lodo} (radiologists' BI-RADS: 0.89-0.93)`
+    : cal.ultrasound ? `External: ${cal.ultrasound.n_pos} cancer / ${cal.ultrasound.n_neg} benign patients` : 'External test pending';
   $('#tab-overview').innerHTML = `
   <div class="card"><h2>One person, several kinds of evidence</h2>
     <p>UNICANCER AI estimates how likely it is that a woman has breast cancer by combining evidence the way a clinician combines test results.
     It starts from her <b>pre-test probability</b> (risk factors), then each test result multiplies the odds by its <b>likelihood ratio</b>.
-    Every module was trained and tested separately, on public data it never saw during training, and every module explains itself.</p>
+    Every module was trained and tested separately, on data it never saw during training, and every module explains itself.</p>
     <div class="pipeline">
       ${stageCard('1 · Risk factors', 'validated, modest', 'ok', 'How common is cancer in women like her?', 'BCSC, 2.39 M screening mammograms', `Held-out AUC ${m.risk.test_auc}; well calibrated. Sets the starting probability.`)}
       ${stageCard('2 · Blood (serum miRNA)', 'not used: no signal', 'no', 'Does her blood carry a cancer signal?', '3 public cohorts, 20,000+ sera', 'Published near-perfect results came from sample-collection differences. In a clean prospective study: no signal beyond age.')}
-      ${stageCard('3 · Breast ultrasound', cal.ultrasound ? 'validated externally' : 'internal only', cal.ultrasound ? 'ok' : 'weak', 'Is this lesion malignant?', 'BUSI (Egypt) → tested in Poland and Brazil', usExt + '. Heat map shows where the model looked.')}
-      ${stageCard('4 · Biopsy tissue RNA', 'validated externally', 'ok', 'Is this tissue tumor?', 'TCGA → tested on GSE58135 + GTEx', `External AUC ${ev.auc_tumor_vs_adjacent}; tumors ${ev.tumors_called_cancer}, healthy ${ev.healthy_called_cancer}. Gene-level explanation.`)}
-      ${stageCard('5 · Lymph-node slides', m.slides.available ? 'validated across hospitals' : 'pending', m.slides.available ? 'ok' : 'weak', 'Has the cancer spread to a node?', 'CAMELYON17, 5 hospitals, leave-one-hospital-out', 'Staging after diagnosis; attention shows the suspicious regions.')}
+      ${stageCard('3 · Mammogram', m.mammo && m.mammo.available ? 'internal test only' : 'pending', 'weak', 'Is there a cancer in this mammogram, and where?', 'DMID (India), 510 images, grouped cross-validation', S.mammo_cv_auc ? `Out-of-fold AUC ${S.mammo_cv_auc}. Tile map shows which parts of the breast drove the score.` : 'Being built.')}
+      ${stageCard('4 · Breast ultrasound', 'validated on unseen hospitals', 'ok', 'Is this marked lesion malignant?', m.ultrasound.needs_lesion_box ? 'Egypt, Poland, Brazil; each hospital tested by a model trained on the other two' : 'BUSI (Egypt) → tested in Poland and Brazil', usExt + '. Heat map over the lesion.')}
+      ${stageCard('5 · Biopsy tissue RNA', 'validated externally', 'ok', 'Is this tissue tumor?', 'TCGA → tested on GSE58135 + GTEx', `External AUC ${ev.auc_tumor_vs_adjacent}; tumors ${ev.tumors_called_cancer}, healthy ${ev.healthy_called_cancer}. Gene-level explanation.`)}
+      ${stageCard('6 · Lymph-node slides', m.slides.available ? 'validated across hospitals' : 'pending', m.slides.available ? 'ok' : 'weak', 'Has the cancer spread to a node?', 'CAMELYON17, 5 hospitals, leave-one-hospital-out', 'Staging after diagnosis; attention shows the suspicious regions.')}
     </div></div>
   <div class="two">
     <div class="card"><h2>How the evidence is combined</h2>
-      <p class="muted">posterior odds = pre-test odds × LR<sub>ultrasound</sub> × LR<sub>tissue</sub> × …</p>
-      <p>Each likelihood ratio is estimated from that module's external test results and capped at what its test set can support.
-      Combining them assumes the tests' errors are independent given the true status. No public dataset measures all of them on the same women, so this assumption cannot be tested here; the work-up page says so every time.</p>
-      <button class="btn" onclick="show('workup')">Try a person work-up</button></div>
+      <p class="muted">posterior odds = pre-test odds × LR<sub>mammogram</sub> × LR<sub>ultrasound</sub> × LR<sub>tissue</sub> × …</p>
+      <p>Each likelihood ratio is estimated from that module's held-out results and capped at what its test set can support.
+      Multiplying them assumes the tests' errors are independent given the true status. Where this could be checked (ultrasound AI and the radiologist's BI-RADS on the same women, two hospitals),
+      the errors were partly shared and the combined number was off by up to 0.25: treat the result as an illustration of how the evidence combines, not as a calibrated risk.</p>
+      <button class="btn" onclick="show('workup')">Try a person work-up</button> <button class="btn ghost" onclick="show('evidence')">Read the evidence</button></div>
     <div class="card"><h2>What this system does not do</h2>
       <ul class="cav">
-        <li>It does not diagnose. It summarises evidence from models that were each tested on a few thousand public samples.</li>
-        <li>It has no validated blood test and no mammography module (no openly downloadable mammography set with healthy women and an external test was usable).</li>
+        <li>It does not diagnose. It summarises evidence from models that were each tested on a few hundred to a few thousand public samples.</li>
+        <li>It has no validated blood test. The mammogram module has been tested inside one hospital only.</li>
+        <li>The ultrasound module scores a lesion someone has already marked; it does not search for lesions. Radiologists' BI-RADS readings were clearly better.</li>
         <li>Histology patch detectors trained in one lab failed in other labs (AUC ≈ 0.5), so they are not offered.</li>
-        <li>The ultrasound and RNA demo cases come from different people; combining them in the work-up only illustrates the arithmetic.</li>
+        <li>Demo cases of different tests come from different people; combining them in the work-up only illustrates the arithmetic.</li>
       </ul></div>
   </div>`;
 }
@@ -102,10 +107,13 @@ function renderWorkup() {
         <label><input type="radio" name="pre" value="preset"> A setting: <select id="w-preset">${Object.entries(INFO.pretest_presets).map(([k, v]) => `<option value="${k}">${esc(v[1])} (${pct(v[0], 1)})</option>`).join('')}</select></label>
         <div id="w-riskform" style="margin-top:10px">${riskForm('wr')}</div>
         <p class="muted">Age group 40-44 and unknown answers are fine; unknown is a separate level in the model.</p></div>
-      <div class="card"><h2>2 · Breast ultrasound <span class="tag">optional</span></h2>
+      ${MAM.cases ? `<div class="card"><h2>2 · Mammogram <span class="tag">optional</span></h2>
+        <select id="w-mam" style="width:100%"><option value="">— none —</option>${MAM.cases.map(c => `<option value="${esc(c.id)}">${esc(c.id)} · ${esc(c.view)} · DMID</option>`).join('')}</select>
+        <p class="muted">Demo images carry their out-of-fold score (the model never saw that image's block).</p></div>` : ''}
+      <div class="card"><h2>3 · Breast ultrasound <span class="tag">optional</span></h2>
         <select id="w-us" style="width:100%"><option value="">— none —</option>${usOpts}</select>
         <p class="muted">or upload an image: <input type="file" id="w-usfile" accept="image/*"></p><div id="w-usprev"></div></div>
-      <div class="card"><h2>3 · Biopsy tissue RNA <span class="tag">optional</span></h2>
+      <div class="card"><h2>4 · Biopsy tissue RNA <span class="tag">optional</span></h2>
         <select id="w-rna" style="width:100%"><option value="">— none —</option>${rnaOpts}</select>
         <p class="muted">Demo cases are external tissue samples (GSE58135, GTEx).</p></div>
       <button class="btn" id="w-go" style="width:100%">Combine the evidence</button>
@@ -116,23 +124,53 @@ function renderWorkup() {
   let usUploadP = null;
   $('#w-usfile').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    $('#w-usprev').innerHTML = '<p class="muted">Scoring image…</p>';
     try {
-      const r = await post('/api/us/predict', { image: await fileToDataURL(f) });
+      const body = await usBody(f, $('#w-usprev'));
+      $('#w-usprev').innerHTML = '<p class="muted">Scoring image…</p>';
+      const r = await post('/api/us/predict', body);
       usUploadP = r.p; $('#w-us').value = '';
       $('#w-usprev').innerHTML = `<img class="us" src="${r.explanation.heatmap}"><p class="muted">Malignancy score ${pct(r.p)}.</p>`;
-    } catch (err) { $('#w-usprev').innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+    } catch (err) { $('#w-usprev').innerHTML = err.message === 'cancelled' ? '' : `<p class="err">${esc(err.message)}</p>`; }
   };
   $('#w-us').onchange = () => { usUploadP = null; $('#w-usprev').innerHTML = ''; };
   $('#w-go').onclick = async () => {
     const body = {};
     if (document.querySelector('input[name=pre]:checked').value === 'risk') body.risk_answers = readRisk('wr');
     else body.pretest = INFO.pretest_presets[$('#w-preset').value][0];
+    if ($('#w-mam') && $('#w-mam').value) body.mammo_case = $('#w-mam').value;
     if ($('#w-us').value) body.ultrasound_case = $('#w-us').value; else if (usUploadP !== null) body.ultrasound_p = usUploadP;
     if ($('#w-rna').value) body.rna_case = $('#w-rna').value;
     $('#w-out').innerHTML = '<div class="card muted">Combining…</div>';
     try { renderFusion(await post('/api/fusion', body), body); } catch (err) { $('#w-out').innerHTML = `<div class="card err">${esc(err.message)}</div>`; }
   };
+}
+// Lesion marking: draw a box on the image; resolves {image, lesion_box} in original pixels.
+function markLesion(host, dataURL) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const W = Math.min(420, img.width), sc = W / img.width, H = Math.round(img.height * sc);
+      host.innerHTML = `<p class="muted">Drag a box around the lesion, then press <b>Score this lesion</b>.</p>
+        <canvas width="${W}" height="${H}" style="cursor:crosshair;max-width:100%;border:1px solid var(--line)"></canvas>
+        <div><button class="btn small" disabled>Score this lesion</button> <button class="btn ghost small">Cancel</button></div>`;
+      const cv = host.querySelector('canvas'), ctx = cv.getContext('2d'), [ok, cancel] = host.querySelectorAll('button');
+      let a = null, box = null;
+      const draw = () => { ctx.drawImage(img, 0, 0, W, H); if (box) { ctx.strokeStyle = '#f5c518'; ctx.lineWidth = 2; ctx.strokeRect(box[0], box[1], box[2] - box[0], box[3] - box[1]); } };
+      const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+      draw();
+      cv.onmousedown = e => { a = pos(e); box = null; ok.disabled = true; };
+      cv.onmousemove = e => { if (!a) return; const b = pos(e); box = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; draw(); };
+      cv.onmouseup = () => { a = null; ok.disabled = !(box && box[2] - box[0] > 4 && box[3] - box[1] > 4); };
+      ok.onclick = () => resolve({ image: dataURL, lesion_box: box.map(v => Math.round(v / sc)) });
+      cancel.onclick = () => { host.innerHTML = ''; reject(new Error('cancelled')); };
+    };
+    img.onerror = () => reject(new Error('Could not read the image.'));
+    img.src = dataURL;
+  });
+}
+async function usBody(f, host) {
+  const image = await fileToDataURL(f);
+  return INFO.modules.ultrasound.needs_lesion_box ? markLesion(host, image) : { image };
 }
 function fileToDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
 
@@ -161,11 +199,91 @@ function renderFusion(o, body) {
     <p class="muted">Each bar is one test result on a log-odds scale: red pushes toward cancer, blue away. The dot is the running probability.</p>
     <div class="wf">${rows}${axis}</div></div>
   ${evs ? `<div class="card"><h2>The evidence used</h2><table><tr><th>Test</th><th>Model score</th><th>Likelihood ratio</th><th>Validated on</th></tr>${evs}</table>
-    <p class="muted">Open the Ultrasound or Tissue RNA tab to see each model's own explanation (heat map, gene contributions) for these cases.</p></div>` : ''}
+    <p class="muted">Open the Mammogram, Ultrasound or Tissue RNA tab to see each model's own explanation (tile map, heat map, gene contributions) for these cases.</p></div>` : ''}
   <div class="card"><h2>Assumptions and limits</h2>${cav([o.assumption,
     'Likelihood ratios come from external test sets of a few hundred people each; they are estimates with uncertainty.',
     'The risk model is from US screening data; the tests were validated in Egypt, Poland, Brazil and the USA/Europe.',
     'Research prototype, not a diagnosis.'])}</div>`;
+}
+
+// =============== MAMMOGRAM
+function renderMammo() {
+  if (!MAM.cases) { $('#tab-mammo').innerHTML = '<div class="card muted">The mammography module is still being built.</div>'; return; }
+  $('#tab-mammo').innerHTML = `
+  <div class="grid">
+    <div class="card"><h2>Mammograms (DMID, India)</h2>
+      <p class="muted">${esc(MAM.method)}</p>
+      <div class="list" id="m-list">${MAM.cases.map(c => `<div class="row" data-id="${esc(c.id)}"><span class="id">${esc(c.id)}</span><span class="tag">${esc(c.view)}</span></div>`).join('')}</div>
+      <h3>Or score your own mammogram</h3><div class="drop" id="m-drop">One view (CC or MLO), PNG/JPEG/TIFF: <input type="file" id="m-file" accept="image/*,.tif,.tiff"></div></div>
+    <div id="m-view"><div class="card muted">Pick a mammogram on the left.</div></div>
+  </div>
+  ${MAMF.cases ? `<div class="grid" style="margin-top:14px">
+    <div class="card"><h2>Marked finding: malignant or benign?</h2>
+      <p class="muted">Second-reader mode: a reader marks a finding, the model scores only that region. ${esc(MAMF.method)}</p>
+      <div class="list" id="mf-list">${MAMF.cases.map(c => `<div class="row" data-id="${esc(c.id)}"><span class="id">${esc(c.id)}</span><span class="tag">${esc(c.site.split(' ')[0])}</span></div>`).join('')}</div>
+      <h3>Or mark a finding on your own mammogram</h3><div class="drop">PNG/JPEG: <input type="file" id="mf-file" accept="image/*"></div></div>
+    <div id="mf-view"><div class="card muted">Pick a finding on the left.</div></div>
+  </div>` : ''}`;
+  document.querySelectorAll('#m-list .row').forEach(r => r.onclick = () => openMammo(r.dataset.id, r));
+  const go = async f => {
+    $('#m-view').innerHTML = '<div class="card muted">Scoring (tiles over the breast; the first image loads the network)…</div>';
+    try { const r = await post('/api/mammo/predict', { image: await fileToDataURL(f) }); $('#m-view').innerHTML = mamResult(r.p, r.evidence, r.explanation.heatmap, r.explanation.method, r.caveats, `<p class="muted">Your image: ${esc(f.name)} · ${r.explanation.n_tiles} tiles</p>`); }
+    catch (e) { $('#m-view').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
+  };
+  $('#m-file').onchange = e => e.target.files[0] && go(e.target.files[0]);
+  if (MAMF.cases) {
+    document.querySelectorAll('#mf-list .row').forEach(r => r.onclick = () => {
+      document.querySelectorAll('#mf-list .row').forEach(x => x.classList.toggle('sel', x === r));
+      const c = MAMF.cases.find(x => x.id === r.dataset.id);
+      $('#mf-view').innerHTML = findingResult(c.p, c.evidence, c.heatmap, `<p class="muted">Finding <b>${esc(c.id)}</b> · ${esc(c.site)} · scored by the ${esc(c.scored_by)}</p>`)
+        + '';
+      $('#mf-truth').innerHTML = `<button class="btn ghost small" id="mf-rev">Reveal the biopsy result</button><div id="mf-t" class="truth hidden">
+        True label: <b>${esc(c.label)}</b> (radiologist's description: ${esc(c.type)}). ${(c.p >= .5) === (c.label === 'malignant') ? '<span class="right">The model was right.</span>' : '<span class="wrong">The model was wrong on this finding.</span>'}</div>`;
+      $('#mf-rev').onclick = () => { $('#mf-t').classList.remove('hidden'); $('#mf-rev').remove(); };
+    });
+    $('#mf-file').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      $('#mf-view').innerHTML = '<div class="card" id="mf-mark"></div>';
+      try {
+        const body = await markLesion($('#mf-mark'), await fileToDataURL(f));
+        $('#mf-view').innerHTML = '<div class="card muted">Scoring…</div>';
+        const r = await post('/api/mammo/finding', body);
+        $('#mf-view').innerHTML = findingResult(r.p, r.evidence, r.explanation.heatmap, `<p class="muted">Your image: ${esc(f.name)}</p>`, r.caveats);
+      } catch (err) { $('#mf-view').innerHTML = err.message === 'cancelled' ? '' : `<div class="card err">${esc(err.message)}</div>`; }
+    };
+  }
+  const d = $('#m-drop'); d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over');
+  d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); e.dataTransfer.files[0] && go(e.dataTransfer.files[0]); };
+}
+function mamResult(p, ev, img, method, caveats, head) {
+  const pos = p >= 0.5;
+  return `<div class="card">${head}<div class="verdict"><div><div class="muted">Model call</div>
+      <div class="call" style="color:${pos ? 'var(--tumor)' : 'var(--normal)'}">${pos ? 'Suspicious for cancer' : 'No cancer signal'}</div></div>
+      <div><div class="muted">Cancer score ${pct(p)}</div>${meter(p)}</div></div>${evidenceLine(ev)}<div id="m-truth"></div></div>
+    <div class="card"><h2>Why: which parts of the breast drove the score</h2><img class="us" id="m-img" src="${img}" style="max-width:320px">
+      <p class="muted">${esc(method)}</p></div>
+    <div class="card"><h2>Limits</h2>${cav(caveats || MAM.caveats || [])}</div>`;
+}
+function findingResult(p, ev, img, head, caveats) {
+  const pos = p >= 0.5;
+  return `<div class="card">${head}<div class="verdict"><div><div class="muted">Model call</div>
+      <div class="call" style="color:${pos ? 'var(--tumor)' : 'var(--normal)'}">${pos ? 'Looks malignant' : 'Looks benign'}</div></div>
+      <div><div class="muted">Malignancy score ${pct(p)}</div>${meter(p)}</div></div>${evidenceLine(ev)}<div id="mf-truth"></div></div>
+    <div class="card"><h2>Why: what in the marked region drove the score</h2><img class="us" src="${img}"></div>
+    <div class="card"><h2>Limits</h2>${cav(caveats || MAMF.caveats || [])}</div>`;
+}
+async function openMammo(id, el) {
+  document.querySelectorAll('#m-list .row').forEach(r => r.classList.toggle('sel', r === el));
+  const c = MAM.cases.find(x => x.id === id);
+  $('#m-view').innerHTML = mamResult(c.score, c.evidence, c.map, 'Tile colours: exact contribution of each tile to this out-of-fold score (red toward cancer, blue away).',
+    MAM.caveats, `<p class="muted">Image <b>${esc(id)}</b> · ${esc(c.view)} · breast density ${esc(c.density)} · ${c.n_tiles} tiles</p>`);
+  $('#m-truth').innerHTML = `<button class="btn ghost small" id="m-rev">Reveal the radiologist's findings</button><div id="m-t" class="truth hidden"></div>`;
+  $('#m-rev').onclick = async () => {
+    const t = await api('/api/mammo/truth/' + encodeURIComponent(id));
+    $('#m-img').src = t.map_truth;
+    $('#m-t').innerHTML = `Image label: <b>${esc(t.label)}</b>. Yellow circles = malignant findings, green = benign. ${(c.score >= .5) === (t.label === 'malignant') ? '<span class="right">The model was right.</span>' : '<span class="wrong">The model was wrong on this image.</span>'}`;
+    $('#m-t').classList.remove('hidden'); $('#m-rev').remove();
+  };
 }
 
 // =============== ULTRASOUND
@@ -173,18 +291,23 @@ function renderUS() {
   $('#tab-us').innerHTML = `
   <div class="grid">
     <div class="card"><h2>External ultrasound cases</h2>
-      <p class="muted">Images from hospitals in Poland (BrEaST) and Brazil (BUS-BRA). The model was trained only on BUSI (Egypt) and never saw these.</p>
+      <p class="muted">${INFO.modules.ultrasound.needs_lesion_box
+        ? 'Lesions from three hospitals: Egypt (BUSI), Poland (BrEaST) and Brazil (BUS-BRA). The lesion box comes from the radiologist\'s outline. Each case is scored by a model trained on the other two hospitals only.'
+        : 'Images from hospitals in Poland (BrEaST) and Brazil (BUS-BRA). The model was trained only on BUSI (Egypt) and never saw these.'}</p>
       <div class="list" id="us-list"></div>
-      <h3>Or score your own image</h3><div class="drop" id="us-drop">Drop a breast ultrasound image or <input type="file" id="us-file" accept="image/*"></div></div>
+      <h3>Or score your own image</h3><div class="drop" id="us-drop">${INFO.modules.ultrasound.needs_lesion_box ? 'You will be asked to mark the lesion. ' : ''}Drop a breast ultrasound image or <input type="file" id="us-file" accept="image/*"></div></div>
     <div id="us-view"><div class="card muted">Pick a case on the left.</div></div>
   </div>`;
   $('#us-list').innerHTML = USC.length ? USC.map(c => `<div class="row" data-id="${esc(c.id)}"><span class="id">${esc(c.id)}</span><span class="tag">${esc(c.dataset.split(' ')[0])}</span></div>`).join('')
     : '<p class="muted" style="padding:10px">No demo images yet.</p>';
   document.querySelectorAll('#us-list .row').forEach(r => r.onclick = () => openUS(r.dataset.id, r));
   const go = async f => {
-    $('#us-view').innerHTML = '<div class="card muted">Scoring…</div>';
-    try { const r = await post('/api/us/predict', { image: await fileToDataURL(f) }); $('#us-view').innerHTML = usResult(r, `<p class="muted">Your image: ${esc(f.name)}</p>`); }
-    catch (e) { $('#us-view').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
+    $('#us-view').innerHTML = '<div class="card" id="us-mark"></div>';
+    try {
+      const body = await usBody(f, $('#us-mark'));
+      $('#us-view').innerHTML = '<div class="card muted">Scoring…</div>';
+      const r = await post('/api/us/predict', body); $('#us-view').innerHTML = usResult(r, `<p class="muted">Your image: ${esc(f.name)}</p>`);
+    } catch (e) { $('#us-view').innerHTML = e.message === 'cancelled' ? '<div class="card muted">Pick a case on the left.</div>' : `<div class="card err">${esc(e.message)}</div>`; }
   };
   $('#us-file').onchange = e => e.target.files[0] && go(e.target.files[0]);
   const d = $('#us-drop'); d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over');
@@ -196,7 +319,7 @@ function usResult(r, head) {
       <div class="call" style="color:${mal ? 'var(--tumor)' : 'var(--normal)'}">${mal ? 'Looks malignant' : 'Does not look malignant'}</div></div>
       <div><div class="muted">Malignancy score ${pct(r.p)}</div>${meter(r.p)}</div></div>${evidenceLine(r.evidence)}<div id="us-truth"></div></div>
     <div class="card"><h2>Why: where the model looked</h2><img class="us" src="${r.explanation.heatmap}">
-      <p class="muted">${esc(r.explanation.method)}.</p></div>
+      <p class="muted">${esc(r.explanation.method)}.${r.model ? ` Model: ${esc(r.model)}.` : ''}</p></div>
     <div class="card"><h2>Limits</h2>${cav(r.caveats)}</div>`;
 }
 async function openUS(id, el) {
@@ -281,6 +404,9 @@ async function renderNodes() {
   const hosp = [...new Set(S.slides.map(s => s.center))].sort();
   $('#tab-nodes').innerHTML = `<div class="card"><h2>Has the cancer spread to a lymph node?</h2>
     <p>${esc(S.description)}</p><div class="stats">${S.summary.map(r => `<div class="stat"><span class="muted">${esc(r.name)}</span><b>${esc(r.value)}</b><span class="muted">${esc(r.note || '')}</span></div>`).join('')}</div></div>
+    ${S.maps && Object.keys(S.maps).length ? `<div class="card"><h2>Why: where the model looked</h2><p class="muted">${esc(S.maps_note || '')}</p>
+      <select id="n-map">${Object.entries(S.maps).map(([k, v]) => `<option value="${esc(k)}">${esc(k)} · score ${pct(v.score)}</option>`).join('')}</select>
+      <label class="muted"><input type="checkbox" id="n-maprev"> reveal label</label><div id="n-mapview" style="margin-top:10px"></div></div>` : ''}
     <div class="card"><h2>Every slide, scored by a model that never saw its hospital</h2>
       <p class="muted">Hospital: <select id="n-h"><option value="">all</option>${hosp.map(h => `<option>${h}</option>`).join('')}</select>
       <label><input type="checkbox" id="n-rev"> reveal true labels</label></p><div id="n-tab"></div></div>
@@ -294,6 +420,13 @@ async function renderNodes() {
         <td>${pos ? 'metastasis' : 'no metastasis'}</td>${rev ? `<td>${esc(s.label)} ${s.label === 'itc' ? '' : (pos === truth ? '<span class="right">✓</span>' : '<span class="wrong">✗</span>')}</td>` : ''}</tr>`; }).join('') + '</table>';
   };
   $('#n-h').onchange = draw; $('#n-rev').onchange = draw; draw();
+  if ($('#n-map')) {
+    const showMap = () => {
+      const v = S.maps[$('#n-map').value], rev = $('#n-maprev').checked;
+      $('#n-mapview').innerHTML = `<img class="us" src="${v.png}" style="max-width:420px"><p class="muted">${v.n_patches} tissue patches · metastasis score ${pct(v.score)} · model call: <b>${v.score >= .5 ? 'metastasis' : 'no metastasis'}</b>${rev ? ` · true label: <b>${esc(v.label)}</b>` : ''}</p>`;
+    };
+    $('#n-map').onchange = showMap; $('#n-maprev').onchange = showMap; showMap();
+  }
 }
 
 // =============== BLOOD (negative result)
@@ -333,9 +466,11 @@ async function loadEv(name) {
 (async () => {
   try {
     INFO = await api('/api/info');
-    [RNA, USC, RISK_SCHEMA] = await Promise.all([api('/api/cases'), api('/api/us/cases'), api('/api/risk/schema')]);
+    [RNA, USC, RISK_SCHEMA, MAM] = await Promise.all([api('/api/cases'), api('/api/us/cases'), api('/api/risk/schema'),
+      INFO.modules.mammo && INFO.modules.mammo.available ? api('/api/mammo') : Promise.resolve({})]);
+    if (INFO.modules.mammo && INFO.modules.mammo.finding_available) MAMF = await api('/api/mammo/findings');
     renderOverview();
-    LOADERS.workup = renderWorkup; LOADERS.us = renderUS; LOADERS.rna = renderRNA; LOADERS.nodes = renderNodes;
+    LOADERS.workup = renderWorkup; LOADERS.us = renderUS; LOADERS.mammo = renderMammo; LOADERS.rna = renderRNA; LOADERS.nodes = renderNodes;
     LOADERS.blood = renderBlood; LOADERS.evidence = renderEvidence;
   } catch (e) { $('#tab-overview').innerHTML = `<div class="card err">Could not reach the server: ${esc(e.message)}</div>`; }
 })();

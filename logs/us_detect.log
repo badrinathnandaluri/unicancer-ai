@@ -11,6 +11,10 @@ abnormal vs normal 1.0 0.923 0.96
 abnormal vs normal 10.0 0.926 0.959
 abnormal vs normal 100.0 0.928 0.957
 abnormal vs normal 1000.0 0.922 0.946
+external breast 0.647 [0.577 0.714] sens 0.235 spec 0.861
+BI-RADS breast 0.932
+external busbra 0.595 [0.56  0.633] sens 0.436 spec 0.665
+BI-RADS busbra 0.891
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
 U3 pointing 0.245 baseline 0.1 energy 0.172
 wrote D:/git practice/unicancer-ai/results_ultrasound.md D:/git practice/unicancer-ai/app/models/ultrasound_v1.joblib

@@ -1,1 +1,990 @@
-[]
+[
+ {
+  "id": "busi_malignant_(55)",
+  "file": "busi_malignant_(55).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "malignant",
+  "lesion_box": [
+   11,
+   87,
+   231,
+   241
+  ]
+ },
+ {
+  "id": "busi_malignant_(67)",
+  "file": "busi_malignant_(67).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "malignant",
+  "lesion_box": [
+   351,
+   114,
+   548,
+   356
+  ]
+ },
+ {
+  "id": "busi_malignant_(141)",
+  "file": "busi_malignant_(141).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "malignant",
+  "lesion_box": [
+   228,
+   84,
+   486,
+   170
+  ]
+ },
+ {
+  "id": "busi_malignant_(76)",
+  "file": "busi_malignant_(76).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "malignant",
+  "lesion_box": [
+   65,
+   17,
+   513,
+   301
+  ]
+ },
+ {
+  "id": "busi_malignant_(206)",
+  "file": "busi_malignant_(206).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "malignant",
+  "lesion_box": [
+   22,
+   137,
+   525,
+   512
+  ]
+ },
+ {
+  "id": "busi_malignant_(24)",
+  "file": "busi_malignant_(24).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "malignant",
+  "lesion_box": [
+   112,
+   89,
+   455,
+   371
+  ]
+ },
+ {
+  "id": "busi_malignant_(36)",
+  "file": "busi_malignant_(36).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "malignant",
+  "lesion_box": [
+   173,
+   69,
+   463,
+   237
+  ]
+ },
+ {
+  "id": "busi_malignant_(82)",
+  "file": "busi_malignant_(82).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "malignant",
+  "lesion_box": [
+   62,
+   97,
+   365,
+   255
+  ]
+ },
+ {
+  "id": "busi_benign_(417)",
+  "file": "busi_benign_(417).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "benign",
+  "lesion_box": [
+   171,
+   94,
+   353,
+   144
+  ]
+ },
+ {
+  "id": "busi_benign_(233)",
+  "file": "busi_benign_(233).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "benign",
+  "lesion_box": [
+   147,
+   118,
+   394,
+   338
+  ]
+ },
+ {
+  "id": "busi_benign_(145)",
+  "file": "busi_benign_(145).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "benign",
+  "lesion_box": [
+   439,
+   265,
+   559,
+   349
+  ]
+ },
+ {
+  "id": "busi_benign_(218)",
+  "file": "busi_benign_(218).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "benign",
+  "lesion_box": [
+   153,
+   28,
+   494,
+   153
+  ]
+ },
+ {
+  "id": "busi_benign_(282)",
+  "file": "busi_benign_(282).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "benign",
+  "lesion_box": [
+   170,
+   22,
+   332,
+   132
+  ]
+ },
+ {
+  "id": "busi_benign_(15)",
+  "file": "busi_benign_(15).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "benign",
+  "lesion_box": [
+   227,
+   128,
+   293,
+   189
+  ]
+ },
+ {
+  "id": "busi_benign_(419)",
+  "file": "busi_benign_(419).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "benign",
+  "lesion_box": [
+   88,
+   98,
+   303,
+   170
+  ]
+ },
+ {
+  "id": "busi_benign_(409)",
+  "file": "busi_benign_(409).png",
+  "dataset": "BUSI (Egypt)",
+  "cohort": "busi",
+  "label": "benign",
+  "lesion_box": [
+   36,
+   51,
+   542,
+   316
+  ]
+ },
+ {
+  "id": "breast_case114",
+  "file": "breast_case114.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   140,
+   30,
+   347,
+   135
+  ]
+ },
+ {
+  "id": "breast_case249",
+  "file": "breast_case249.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   140,
+   69,
+   373,
+   325
+  ]
+ },
+ {
+  "id": "breast_case233",
+  "file": "breast_case233.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   171,
+   50,
+   297,
+   192
+  ]
+ },
+ {
+  "id": "breast_case170",
+  "file": "breast_case170.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   293,
+   65,
+   467,
+   162
+  ]
+ },
+ {
+  "id": "breast_case067",
+  "file": "breast_case067.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   194,
+   68,
+   404,
+   201
+  ]
+ },
+ {
+  "id": "breast_case094",
+  "file": "breast_case094.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   290,
+   62,
+   520,
+   187
+  ]
+ },
+ {
+  "id": "breast_case238",
+  "file": "breast_case238.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   123,
+   158,
+   266,
+   272
+  ]
+ },
+ {
+  "id": "breast_case149",
+  "file": "breast_case149.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   121,
+   63,
+   409,
+   271
+  ]
+ },
+ {
+  "id": "breast_case199",
+  "file": "breast_case199.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   215,
+   164,
+   276,
+   198
+  ]
+ },
+ {
+  "id": "breast_case055",
+  "file": "breast_case055.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   428,
+   152,
+   517,
+   250
+  ]
+ },
+ {
+  "id": "breast_case227",
+  "file": "breast_case227.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   166,
+   153,
+   357,
+   331
+  ]
+ },
+ {
+  "id": "breast_case198",
+  "file": "breast_case198.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   186,
+   68,
+   415,
+   238
+  ]
+ },
+ {
+  "id": "breast_case128",
+  "file": "breast_case128.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   92,
+   80,
+   432,
+   370
+  ]
+ },
+ {
+  "id": "breast_case127",
+  "file": "breast_case127.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   192,
+   125,
+   437,
+   319
+  ]
+ },
+ {
+  "id": "breast_case247",
+  "file": "breast_case247.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "malignant",
+  "lesion_box": [
+   178,
+   191,
+   316,
+   332
+  ]
+ },
+ {
+  "id": "breast_case043",
+  "file": "breast_case043.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   160,
+   44,
+   337,
+   193
+  ]
+ },
+ {
+  "id": "breast_case214",
+  "file": "breast_case214.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   310,
+   222,
+   483,
+   336
+  ]
+ },
+ {
+  "id": "breast_case083",
+  "file": "breast_case083.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   211,
+   80,
+   647,
+   281
+  ]
+ },
+ {
+  "id": "breast_case169",
+  "file": "breast_case169.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   216,
+   152,
+   283,
+   202
+  ]
+ },
+ {
+  "id": "breast_case181",
+  "file": "breast_case181.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   244,
+   116,
+   307,
+   148
+  ]
+ },
+ {
+  "id": "breast_case235",
+  "file": "breast_case235.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   164,
+   119,
+   280,
+   173
+  ]
+ },
+ {
+  "id": "breast_case002",
+  "file": "breast_case002.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   308,
+   199,
+   446,
+   299
+  ]
+ },
+ {
+  "id": "breast_case118",
+  "file": "breast_case118.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   168,
+   147,
+   350,
+   240
+  ]
+ },
+ {
+  "id": "breast_case051",
+  "file": "breast_case051.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   110,
+   63,
+   409,
+   191
+  ]
+ },
+ {
+  "id": "breast_case054",
+  "file": "breast_case054.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   229,
+   58,
+   390,
+   160
+  ]
+ },
+ {
+  "id": "breast_case085",
+  "file": "breast_case085.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   537,
+   63,
+   656,
+   132
+  ]
+ },
+ {
+  "id": "breast_case241",
+  "file": "breast_case241.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   495,
+   63,
+   586,
+   168
+  ]
+ },
+ {
+  "id": "breast_case041",
+  "file": "breast_case041.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   372,
+   103,
+   577,
+   184
+  ]
+ },
+ {
+  "id": "breast_case119",
+  "file": "breast_case119.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   295,
+   98,
+   733,
+   307
+  ]
+ },
+ {
+  "id": "breast_case022",
+  "file": "breast_case022.png",
+  "dataset": "BrEaST-Lesions_USG (Poland)",
+  "cohort": "breast",
+  "label": "benign",
+  "lesion_box": [
+   292,
+   164,
+   483,
+   259
+  ]
+ },
+ {
+  "id": "busbra_bus_0665-r",
+  "file": "busbra_bus_0665-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   156,
+   90,
+   246,
+   177
+  ]
+ },
+ {
+  "id": "busbra_bus_0464-l",
+  "file": "busbra_bus_0464-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   100,
+   43,
+   235,
+   205
+  ]
+ },
+ {
+  "id": "busbra_bus_0728-s",
+  "file": "busbra_bus_0728-s.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   195,
+   35,
+   393,
+   257
+  ]
+ },
+ {
+  "id": "busbra_bus_0263-r",
+  "file": "busbra_bus_0263-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   70,
+   75,
+   232,
+   182
+  ]
+ },
+ {
+  "id": "busbra_bus_0596-l",
+  "file": "busbra_bus_0596-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   64,
+   106,
+   236,
+   227
+  ]
+ },
+ {
+  "id": "busbra_bus_0624-r",
+  "file": "busbra_bus_0624-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   53,
+   73,
+   188,
+   175
+  ]
+ },
+ {
+  "id": "busbra_bus_0984-l",
+  "file": "busbra_bus_0984-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   81,
+   78,
+   198,
+   202
+  ]
+ },
+ {
+  "id": "busbra_bus_0344-r",
+  "file": "busbra_bus_0344-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   121,
+   49,
+   229,
+   111
+  ]
+ },
+ {
+  "id": "busbra_bus_0031-s",
+  "file": "busbra_bus_0031-s.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   23,
+   107,
+   359,
+   240
+  ]
+ },
+ {
+  "id": "busbra_bus_0084-l",
+  "file": "busbra_bus_0084-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   66,
+   52,
+   186,
+   154
+  ]
+ },
+ {
+  "id": "busbra_bus_0442-r",
+  "file": "busbra_bus_0442-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   88,
+   85,
+   271,
+   303
+  ]
+ },
+ {
+  "id": "busbra_bus_0490-r",
+  "file": "busbra_bus_0490-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   150,
+   85,
+   267,
+   224
+  ]
+ },
+ {
+  "id": "busbra_bus_0667-r",
+  "file": "busbra_bus_0667-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   90,
+   141,
+   217,
+   225
+  ]
+ },
+ {
+  "id": "busbra_bus_0610-l",
+  "file": "busbra_bus_0610-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   48,
+   72,
+   198,
+   178
+  ]
+ },
+ {
+  "id": "busbra_bus_0713-r",
+  "file": "busbra_bus_0713-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "malignant",
+  "lesion_box": [
+   46,
+   97,
+   286,
+   256
+  ]
+ },
+ {
+  "id": "busbra_bus_0376-l",
+  "file": "busbra_bus_0376-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   67,
+   152,
+   194,
+   230
+  ]
+ },
+ {
+  "id": "busbra_bus_0579-l",
+  "file": "busbra_bus_0579-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   43,
+   39,
+   277,
+   195
+  ]
+ },
+ {
+  "id": "busbra_bus_0446-r",
+  "file": "busbra_bus_0446-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   52,
+   132,
+   220,
+   241
+  ]
+ },
+ {
+  "id": "busbra_bus_0544-l",
+  "file": "busbra_bus_0544-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   134,
+   110,
+   208,
+   163
+  ]
+ },
+ {
+  "id": "busbra_bus_0626-l",
+  "file": "busbra_bus_0626-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   68,
+   106,
+   155,
+   186
+  ]
+ },
+ {
+  "id": "busbra_bus_0455-l",
+  "file": "busbra_bus_0455-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   105,
+   110,
+   245,
+   181
+  ]
+ },
+ {
+  "id": "busbra_bus_0220-r",
+  "file": "busbra_bus_0220-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   55,
+   96,
+   259,
+   204
+  ]
+ },
+ {
+  "id": "busbra_bus_0556-r",
+  "file": "busbra_bus_0556-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   61,
+   54,
+   186,
+   119
+  ]
+ },
+ {
+  "id": "busbra_bus_0661-r",
+  "file": "busbra_bus_0661-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   140,
+   63,
+   192,
+   106
+  ]
+ },
+ {
+  "id": "busbra_bus_1000-r",
+  "file": "busbra_bus_1000-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   92,
+   48,
+   166,
+   82
+  ]
+ },
+ {
+  "id": "busbra_bus_0592-l",
+  "file": "busbra_bus_0592-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   74,
+   62,
+   185,
+   120
+  ]
+ },
+ {
+  "id": "busbra_bus_0401-r",
+  "file": "busbra_bus_0401-r.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   64,
+   36,
+   194,
+   101
+  ]
+ },
+ {
+  "id": "busbra_bus_0151-l",
+  "file": "busbra_bus_0151-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   82,
+   167,
+   226,
+   237
+  ]
+ },
+ {
+  "id": "busbra_bus_0462-l",
+  "file": "busbra_bus_0462-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   70,
+   106,
+   184,
+   159
+  ]
+ },
+ {
+  "id": "busbra_bus_1020-l",
+  "file": "busbra_bus_1020-l.png",
+  "dataset": "BUS-BRA (Brazil)",
+  "cohort": "busbra",
+  "label": "benign",
+  "lesion_box": [
+   85,
+   101,
+   225,
+   196
+  ]
+ }
+]

@@ -1,0 +1,14 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+16/1875 10s
+176/1875 83s
+336/1875 155s
+496/1875 236s
+656/1875 322s
+816/1875 405s
+976/1875 496s
+1136/1875 581s
+1296/1875 666s
+1456/1875 751s
+1616/1875 805s
+1776/1875 858s
+wrote H:/unicancer-data/ultrasound/feats_busbra.npz (1875, 2048) 893s
