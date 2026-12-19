@@ -10,7 +10,7 @@ Every number below is from data the model did not train on. The `results_*.md` f
 
 | Stage | Question | Data | How it was tested | Result | Explanation shown |
 |---|---|---|---|---|---|
-| 1. Risk factors | How common is cancer in women like her? | BCSC, 2.39 M US screening mammograms | official held-out rows | AUC 0.639 (age alone 0.603); expected 4.86 vs observed 4.80 per 1,000 | each factor's push up or down vs the average woman |
+| 1. Risk factors | How common is cancer in women like her? | BCSC, 2.39 M US screening mammograms | official held-out rows | AUC 0.645 (age alone 0.604); expected 4.88 vs observed 4.80 per 1,000, and within 0.1–0.4 per 1,000 in every age group | how each answer changed her odds vs leaving it blank; blank questions are averaged over similar women |
 | 2. Blood (serum miRNA) | Does her blood carry a cancer signal? | GSE73002, GSE211692, GSE255660 | confound probes; prospective cohort | **not used**: the published near-perfect AUCs came from collection site, batch and date; prospective AUC 0.50–0.58 ≈ age alone | the confound evidence |
 | 3a. Mammogram, whole image | Is there a cancer in this image, and where? | DMID (India), 510 digital images | grouped CV (blocks of consecutive images); external: MIAS (UK, film), CMMD (China, digital) | internal AUC 0.826; **MIAS 0.52–0.56 (fails on film)**; CMMD ⟨CMMD⟩ | exact per-tile contributions (tile map); top tile hits the cancer 58% vs 39% by chance (internal) |
 | 3b. Mammogram, marked finding | Is this marked finding malignant? | DMID + MIAS findings | train on one site, test on the other | DMID→MIAS 0.712; MIAS→DMID 0.556 | class activation map over the finding |

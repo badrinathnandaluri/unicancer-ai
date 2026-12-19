@@ -178,7 +178,10 @@ class RiskIn(BaseModel):
 
 @app.post("/api/risk")
 def risk_predict(body: RiskIn):
-    return risk.predict(body.answers)
+    try:
+        return risk.predict(body.answers)
+    except (ValueError, TypeError) as e:
+        raise HTTPException(422, str(e))
 
 
 # ---------- tissue RNA
@@ -375,7 +378,10 @@ class FusionIn(BaseModel):
 def fusion(body: FusionIn):
     steps_note = []
     if body.risk_answers:
-        rr = risk.predict(body.risk_answers)
+        try:
+            rr = risk.predict(body.risk_answers)
+        except (ValueError, TypeError) as e:
+            raise HTTPException(422, str(e))
         pre, pre_src = rr["p"], "risk factors (BCSC model)"
     elif body.pretest is not None:
         pre, pre_src = body.pretest, "chosen setting"

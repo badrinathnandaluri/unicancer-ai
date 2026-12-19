@@ -73,6 +73,10 @@ schema = get("/api/risk/schema").json()
 ans = {f["field"]: f["options"][min(3, len(f["options"]) - 1)]["code"] for f in schema}
 r = post("/api/risk", {"answers": ans}).json()
 check(is_prob(r["p"]) and r["per_1000"] > 0, f"risk p in range ({r['per_1000']} per 1000)")
+young, old = (post("/api/risk", {"answers": {"agegrp": a}}).json()["per_1000"] for a in (1, 8))
+check(young < old, f"risk rises with age (35-39: {young}, 70-74: {old} per 1000)")
+check(post("/api/risk", {"answers": {"agegrp": 1, "density": 9}}).json()["per_1000"] == young, "a blank (unknown) answer does not change the estimate")
+post("/api/risk", {"answers": {"agegrp": 99}}, 422)
 
 # ---- tissue RNA
 cases = get("/api/cases").json()

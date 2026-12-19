@@ -295,3 +295,23 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
 - `fit_lr_calibration` now stores each module's held-out AUC: RNA 0.999, ultrasound 0.807 pooled LODO, mammo 0.524 external, finding 0.578 pooled both directions.
 - Overview card 3 now reads "works in-hospital, fails elsewhere" and gives the 0.71 / 0.56 finding transfer numbers.
 - Test server stopped (my PID 16240).
+
+### 07:50 — per-person report in the work-up; risk model bug found and fixed
+- **Work-up report.** The fusion result now has a "What each test looked at" card:
+  - risk answers with their effect on the odds;
+  - mammogram tile map;
+  - ultrasound heat map (demo or upload);
+  - top RNA genes.
+  A "Print or save as PDF" button and print CSS hide the form and navigation. Checked with headless Edge screenshots (Playwright, pip-installed, uses the installed Edge).
+- **Risk model bug: the starting probability was wrong for the youngest and oldest women.**
+  - Found from the screenshot: a 35-39-year-old got 5.49 per 1,000, more than at 40-44. The data say 2.06.
+  - Cause 1: the saved fit stopped before converging (sklearn default tol 1e-4, 14 iterations). With real risk factors it predicted 35-39 4.64 vs observed 2.13, and 80-84 6.97 vs 8.43. Converged (tol 1e-10, 93 iterations): 2.03 and 8.09, every age group within 0.1–0.4 per 1,000. Held-out AUC 0.639 → 0.645. Same penalty: alpha 1e-4 and 1e-8 give identical results once converged. My first guess (too much penalty) was wrong and has been corrected in the docs.
+  - Cause 2: questions left blank were scored as the registry's "unknown" level, which carries its own risk (missing records). The app now averages over training women with the same answers (backing off to the same age group with her answers substituted if fewer than 2,000 match). Each answer is explained as its odds ratio vs leaving that question blank.
+  - `results_risk.md` now has an age-group calibration table: observed, first version, this fit, and what the app returns.
+- UI fixes:
+  - the risk form no longer overflows;
+  - the favicon 404 is gone;
+  - the overview has 3 stage cards per row;
+  - "does not do" now mentions the mammogram's external failure;
+  - the mammogram AUC is shown as 0.83 (0.826 is the mean of 3 repeats, 0.834 the saved repeat).
+- `/api/risk` and `/api/fusion` return 422 for invalid answer codes. The smoke test now has 80 checks, all passing.
