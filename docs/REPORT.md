@@ -39,6 +39,8 @@ The explanations:
 
 The independence assumption behind the fusion holds for evidence from different sources (age and mammogram: product AUC 0.703 = jointly fitted 0.703). It fails partly for two readings of the same image (ultrasound AI and radiologist BI-RADS).
 
+The answer for a person is given in the likelihood-of-malignancy bands radiologists already use (ACR BI-RADS): cancer unlikely (2% or less), uncertain with a biopsy advised (2–95%), or cancer highly likely (95% or more).
+
 ---
 
 ## 1. Problem and goal
@@ -88,7 +90,7 @@ The system follows the clinical pathway:
   - Lymph nodes;
   - Blood (the negative result);
   - Evidence (every results file).
-- **Tests:** `tests/smoke_test.py` runs 80 checks of the API in about 40 seconds. It covers status codes, clear errors for bad input, probabilities in range, and the fusion arithmetic.
+- **Tests:** `tests/smoke_test.py` runs 84 checks of the API in about 40 seconds. It covers status codes, clear errors for bad input, probabilities in range, and the fusion arithmetic.
 
 Demo cases always show a score from a model that never saw that case's hospital (or fold), so what the app shows is a held-out result.
 
@@ -219,7 +221,7 @@ Fit on BCSC's official training rows and tested on the held-out rows.
 | Mammogram, marked finding | Is this finding malignant? | DMID→MIAS 0.712; MIAS→DMID 0.556 | finding type alone 0.60 / 0.78 |
 | Ultrasound, marked lesion | Is this lesion malignant? | Egypt 0.884, Poland 0.778, Brazil 0.795 (each hospital unseen) | radiologists' BI-RADS: Poland 0.930, Brazil 0.891 |
 | Tissue RNA | Is this tissue tumour? | external lab: tumour vs adjacent 0.996; tumours called 83/84; healthy donors 0/80 | — |
-| Lymph-node slides | Has cancer spread to a node? | per unseen hospital 0.91–0.98, pooled 0.954; patient level 0.952 | macro 25/25, micro 3/5 detected on an unseen hospital |
+| Lymph-node slides | Has cancer spread to a node? | per unseen hospital 0.91–0.98, pooled 0.954; patient level 0.952 | sensitivity on unseen hospitals: macro 85/86, micro 41/59; specificity 0.915 |
 
 ### 6.2 Mammography across sites
 
@@ -255,10 +257,10 @@ An explanation should be **faithful** (what it highlights really drives the outp
 | Risk, gene, mammogram-tile contributions | — | exact decompositions of linear models: faithful by construction |
 | Ultrasound lesion map | blur the 25% of the lesion the map ranks most supportive, vs 25% at random, on held-out hospitals | logit moves 0.25 away from the call (about a third of the typical evidence) vs −0.06 random; top beats random in 80% of 180 crops; blurring the least supportive quarter *strengthens* the call |
 | Slide attention | remove the 1% most-attended patches vs 1% at random | logit drops 4.3 vs 0.0; 48% of metastatic slides fall below 0.5 vs 0% |
-| Slide attention vs pathologists | CAMELYON17 tumour outlines (50 slides), never used in training | top patch is tumour in 65% of slides vs 4.9% by chance; macro-metastases 100%; held-out hospitals: ⟨E4H⟩ |
+| Slide attention vs pathologists | CAMELYON17 tumour outlines (50 slides), never used in training | top patch is tumour in 65% of slides vs 4.9% by chance; macro-metastases 100%; held-out models (each hospital unseen): 58%, macro 100% |
 | Mammogram tile map | top tile on the radiologist's finding | DMID 0.58 vs 0.39 by chance; MIAS film 0.39 vs 0.27 (weak, where the model also fails) |
 
-**A useful property for users:** on unseen hospitals, the slide map found the tumour in every slide the model called positive and in none it called negative. A clear map goes with a positive call, and an uninformative map with a negative one.
+**A useful property for users:** on unseen hospitals, when the model called a slide positive, its top patch was tumour in 86% of slides (25 of 29, all 17 macro-metastases); when it called negative, in 16%. A positive call whose map does not sit on a convincing focus deserves a second look: one such slide was an isolated-tumour-cell slide called positive with 0.999.
 
 ---
 
@@ -308,7 +310,7 @@ An explanation should be **faithful** (what it highlights really drives the outp
 
 ```
 python -P -E -m uvicorn --app-dir app server:app --port 8765     # then open http://127.0.0.1:8765
-python -E tests/smoke_test.py                                    # 80 API checks, ~40 s
+python -E tests/smoke_test.py                                    # 84 API checks, ~40 s
 ```
 
 `README.md` lists the scripts in order for each module. Each script writes its own `results_*.md` file. `WORKLOG.md` is the full chronological log of how this version was built, including dead ends and corrections.

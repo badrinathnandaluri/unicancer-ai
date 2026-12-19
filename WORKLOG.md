@@ -275,12 +275,14 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
 - `mammo_mias.py` re-run (default scale) to save `H:\unicancer-data\mammo\mias\scores_1500.csv`. The interpretation section is kept in the scratchpad and must be re-appended after the run.
 - CMMD scoring at about 450/1,775 patients.
 
-## Next
-- When r50 slides and maps finish: compare with CHIEF; the server picks `slides_demo_r50.json` when it has maps. Read `logs/slides_maps.log`.
-- Re-run `mammo_mias.py` (default 1500 scale) to save `scores_1500.csv`, then `calibrate_lr.py`: the mammogram LR moves to the external MIAS calibration.
-- When CMMD scoring finishes: read `results_mammo_cmmd.md` and decide how the whole-image mammogram enters fusion. Fill ⟨CMMD⟩ and ⟨SLIDES⟩ in the README.
-- Server smoke test of all endpoints once memory allows (r50 done). Then commit.
-- Optional, if CPU time is left: ultrasound fine-tuning on ROI crops (LODO).
+## Next (refreshed 08:50; the dated sections below are the history)
+- Running: `mammo_multisite.py` (CMMD features, cache `cmmd/feats_phys_mean.npz`, resumable) and `slides_attention_maps.py 0 1 2 3` (held-out ABMIL per hospital, saved to `camelyon/abmil_r50_loho_c{c}.pt`).
+- Done 11:25: slide maps for all five hospitals and the held-out explanation re-run (see the latest entries).
+- When multisite finishes: read `results_mammo_multisite.md`, write the interpretation, fill ⟨MULTISITE⟩ in `docs/REPORT.md`. App integration only if it transfers (the dry run says it will not).
+- Order (strictly one heavy job at a time, after two memory failures): slide maps → explain_faithfulness → us_localise → mammo_multisite (resumes) → us_finetune. Then (one at a time): `us_localise.py` (lesion finder, about 1 h), then `us_finetune.py` (layer4 fine-tune, LODO, pre-specified settings; about 50 min).
+- Lesion finder app code is already written and switches on only when `app/models/us_localiser_v1.pt` exists: `app/us_localiser.py` (the script imports Head, layer3 and find_box from it), `POST /api/us/locate`, `GET /api/us/cases/{id}/locate` (fold finder + score with the found box + IoU), a 'Find it for me' button in the box-drawing step, a 'Could the system find this lesion itself?' card on demo cases, evidence page `ultrasound_localise`, and smoke checks. Decide after the results whether to keep it on (keep it if the end-to-end AUC is close to the radiologist's box).
+- Finally: screenshots of every tab, smoke test, commit, update memory, final summary for the user.
+- Clean-up done: `png_phys_distorted_old` deleted.
 
 ### 07:28 — app smoke test passed; mammogram LR moved to the external (MIAS) calibration
 - Server smoke test on port 8765, all endpoints:
@@ -358,3 +360,44 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
   - The old stretched PNGs were moved to `mias/png_phys_distorted_old` (delete later).
 - UI: the ultrasound and slide "Why" cards now say how each map was checked, with a link to the evidence page. Lymph-node reveal with the outline was checked by screenshot.
 - `mammo_multisite.py` started 08:26 (CMMD features first, about 2.5 h, resumable cache `cmmd/feats_phys_mean.npz`).
+
+### 08:42 — report draft, BI-RADS decision bands, jobs running
+- **`docs/REPORT.md`:** technical report draft for the team and guide. Covers design, data table, methods per module, validation principles, results, fusion checks, explanation tests, failures, bugs found, limitations, future work and references.
+  - Every number was checked against the results files. One overstatement was corrected in both the report and the README: in GSE211692, the 602 breast cancers *from 2015* sat on one chip lot (not all cancers; 73 are from 2018).
+  - Placeholders ⟨MULTISITE⟩ and ⟨E4H⟩ remain until the running jobs finish.
+- **Person-level answer:** the fusion now returns a decision in the ACR BI-RADS likelihood bands: ≤2% cancer unlikely, 2–95% uncertain / biopsy advised, ≥95% highly likely. It also says how much the tests moved the probability.
+  - The UI headline is coloured by band, the rule is listed under assumptions, and the overview explains it. The assumption text now cites both same-woman fusion checks.
+  - Smoke test: 84 checks pass, including decision = band of the posterior.
+- **`mammo_multisite.py`:**
+  - The first start crashed: the `np.savez(file=...)` keyword clashes with savez's own `file` parameter. Fixed (key `path`) and restarted 08:31.
+  - Dry run of the analysis on the first 50 CMMD patients works end to end. Early numbers suggest whole-image benign-vs-malignant transfers at chance in every direction: DMID internal CV 0.79, but 0.46–0.56 at other sites.
+- `slides_attention_maps.py 0 1 2 3` is running, training held-out models for hospitals 0–3 (about 19 min each).
+- Checked: the TCGA slide bags (908) are tumour diagnostic slides only, so there is no tumour-vs-normal slide task and no RNA + slide same-person fusion check.
+- **Next:**
+  - when the slide maps finish, re-run `explain_faithfulness.py` (E4 held out on all 5 hospitals) and fill ⟨E4H⟩;
+  - when multisite finishes, fill ⟨MULTISITE⟩;
+  - then try ultrasound fine-tuning (layer4 on cached layer3 maps, pre-specified settings, LODO).
+
+### 09:12 — out-of-memory crash (my fault), jobs resumed; ultrasound lesion finder written
+- Both background jobs (slide maps hospital 1, CMMD features 300/1775) died with out-of-memory at about 09:05. Cause: I started a dry run of the new lesion finder while they were running, and a browser (Brave, not mine) had opened at 09:02. Commit headroom was 0.9 GB before my dry run.
+- Both are resumable and were restarted at 09:10: `slides_attention_maps.py 1 2 3` (hospital 0 model and maps were already saved) and `mammo_multisite.py` (CMMD feature cache checkpointed at 09:02). Old logs kept as `logs/*_crash1.log`.
+- Rule for the rest of the run: **no third heavy process while two are running**; check commit headroom (`FreeVirtualMemory`) before starting anything, and keep it above about 1 GB.
+- New: `scripts/us_localise.py`, an ultrasound **lesion finder**, so a reader no longer has to draw the box. Frozen ResNet50 layer3 maps (384 px, 24 x 24 grid) → PCA 256 fitted on the training hospitals → small dilated-conv head → lesion probability map → box of the most probable region. Tested leave-one-hospital-out (box IoU and pointing against the radiologist's outline, lesion vs normal on BUSI), and **end to end**: the found box is cropped like a reader's box and scored by the classifier fold that never saw that hospital, compared with the radiologist's box (paired bootstrap). Settings fixed in advance (20 epochs, threshold 0.5). Dry run on 30 images per hospital (2 epochs) ran cleanly; its numbers are meaningless and its files were deleted. Full run waits for memory (needs about 1.5 GB).
+
+### 09:28 — second memory failure: one heavy job at a time from now on
+- `mammo_multisite.py` died silently (no traceback) between 09:17 and 09:27. Windows logged a low-virtual-memory event (System, id 2004) at 09:20:40. The CMMD cache holds 400/1775 patients (checkpoint 09:17); the old log is `logs/mammo_multisite_crash2.log`.
+- Also found in the event log: **the user's Brave browser crashed with an out-of-memory exception (0xe0000008) at 09:04**, during the first crash. My two jobs plus the browser (about 1.6 GB) plus the VS Code windows (about 2.5 GB) exceed the commit limit.
+- New rule: **one heavy job at a time**. Order: slide maps c1–c3 (running) → `explain_faithfulness.py` → `us_localise.py` → `mammo_multisite.py` (resumes from 400) → `us_finetune.py`. The lock file says which one is running.
+
+### 11:28 — slide maps for all five hospitals; explanation tests re-run held-out everywhere
+- Slide maps: 211 maps, each from the model that never saw that slide's hospital (c2 needed a restart after another chat's upscaler took 1.5 GB). Held-out calls on these slides: macro 85/86, micro 41/59, ITC 2/36, negatives 3/30 (6 per hospital), matching the main LOHO results (macro 0.988, micro 0.695, specificity 0.915).
+- `explain_faithfulness.py` full run (1517 s):
+  - E1 (ultrasound CAM deletion) is unchanged: 0.25 vs −0.06 random; top beats random in 80% of crops.
+  - E2 held-out, all 145 metastatic slides: removing the top 1% drops the logit 3.35 (random 0.00); 36% fall below 0.5 (random 0%).
+  - E4 held-out, 48 outlined slides: top patch tumour 58% (app model 65%), chance 4.9%, median attention AUC 0.779. Macro 100%, micro 59%, ITC 7%.
+  - By call: of the 29 called positive, the top patch was tumour in 86% (25; the exceptions are 3 micro and 1 ITC slide called positive at 0.999); of the 19 called negative, 16%.
+- **Correction:** the earlier claim, from hospital 4 alone, that the map found tumour in every positive slide and in no negative one, does not hold across five hospitals. It has been replaced with 86% vs 16% in the README, the report (section 7) and the results interpretation. The app's slide note now adds the held-out 58%.
+- The script's E3 row for MIAS still had the pre-correction numbers, so the re-run brought them back. Fixed in the script and in the results file (0.245 / 0.388 vs 0.178 / 0.265).
+- REPORT: ⟨E4H⟩ filled; the slides reference column now gives held-out sensitivity (macro 85/86, micro 41/59; specificity 0.915).
+- Deleted `H:/unicancer-data/mammo/mias/png_phys_distorted_old` (105 MB).
+- Now running: `us_localise.py` (alone, 4 threads).

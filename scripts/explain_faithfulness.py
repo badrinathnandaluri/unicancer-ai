@@ -234,15 +234,15 @@ def main():
           "| Explanation | Test set | Top region on the lesion | Chance |", "|---|---|---|---|",
           "| Ultrasound CAM, whole-image model (v1) | BUSI, held-out folds | 0.245 | 0.100 |",
           "| Mammogram tile map (mean-pool LR) | DMID, held-out folds | 0.578 | 0.391 |",
-          "| Mammogram tile map | MIAS (external film) | 0.184–0.245 | 0.178–0.186 |",
+          "| Mammogram tile map | MIAS (external film), upload scale / matched 0.2 mm scale | 0.245 / 0.388 | 0.178 / 0.265 |",
           "| Mammogram attention MIL | DMID, held-out folds | 0.461 | 0.391 |", "",
           "## What this means", "",
           "- The tissue-RNA gene contributions, the risk-factor contributions and the mammogram tile contributions are exact decompositions "
           "of linear models: faithful by construction. They are still only as meaningful as the model.",
           "- The deletion tests above check the two image explanations that are not exact once pixels or patches are removed.",
           "- E4 is the strongest test of a map: agreement with a pathologist's outline the model never saw.",
-          "- A map can be faithful to the model and still point at the wrong thing. That is the pointing tests' job (E3), and the mammogram map "
-          "stops pointing at the cancer on film, where the model also fails.", "",
+          "- A map can be faithful to the model and still point at the wrong thing. That is the pointing tests' job (E3). The mammogram map "
+          "points only weakly at the cancer on film (0.39 vs 0.27 at matched scale), where the model itself also fails.", "",
           f"Runtime {time.time()-T0:.0f} s. Script: scripts/explain_faithfulness.py."]
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write("\n".join(L) + "\n")

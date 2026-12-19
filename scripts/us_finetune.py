@@ -1,147 +1,131 @@
-"""Ultrasound expert v2: fine-tune a small CNN end-to-end on BUSI (CPU), keep the CAM-exact architecture.
+"""Ultrasound lesion model: does fine-tuning the backbone beat frozen features on an unseen hospital?
 
-ResNet18 (ImageNet, timm resnet18.a1_in1k) -> global average pool -> linear (1 logit: malignant vs not).
-Augmentation: random resized crop, flip, small rotation, brightness/contrast. 5-fold CV grouped by the same
-near-duplicate clusters as us_detect.py; then a final model on all BUSI scored on the external sets.
-Reports grouped-CV AUC, CAM pointing game on held-out lesion images, external patient-level AUC.
-Writes results_ultrasound_ft.md and app/models/ultrasound_ft_v2.pt (+ external scores) if it beats v1.
+The app's ultrasound model is a logistic regression on frozen ImageNet ResNet50 features of the lesion crop
+(held-out AUC 0.884 / 0.778 / 0.795 for BUSI / BrEaST / BUS-BRA, penalty chosen on the training hospitals). Here
+the last ResNet stage (layer4, ~15 M weights) and a new linear head are trained on two hospitals and tested on the
+third. Same crops as us_lodo.py (lesion box + 25% margin, 256 px).
+Settings fixed before looking at any test result: layer1-3 frozen (their output is cached once per crop),
+BatchNorm statistics frozen, horizontal flips of the cached maps as augmentation, AdamW (layer4 lr 1e-4, head
+1e-3, weight decay 1e-4), 4 epochs, batch 32, class-balanced logistic loss, seed 0. No early stopping, no tuning.
+Evaluation: patient level (mean over a patient's images), bootstrap CI over patients, as in us_lodo.py.
+Caches layer3 maps to H:/unicancer-data/ultrasound/l3_<name>.npy (float16, ~0.5 MB per crop).
+Writes results_ultrasound_finetune.md.
+(This file replaced an earlier, never-run draft that fine-tuned a ResNet18 on whole BUSI images; see git history.)
 """
+import copy
 import os
 import sys
 import time
 
 import numpy as np
-import pandas as pd
 import torch
-import torch.nn as nn
-from PIL import Image
 from sklearn.metrics import roc_auc_score
-from sklearn.model_selection import StratifiedGroupKFold
 
 sys.path.insert(0, os.path.dirname(__file__))
-from us_detect import boot_ci, clusters, load  # noqa: E402
+import us_lodo as UL  # noqa: E402
+from us_detect import boot_ci, load  # noqa: E402
+from us_extract import load_backbone  # noqa: E402
 
-torch.set_num_threads(2)
-SIZE, EPOCHS, BS = 224, 12, 16
-OUT = "D:/git practice/unicancer-ai/results_ultrasound_ft.md"
-MODEL = "D:/git practice/unicancer-ai/app/models/ultrasound_ft_v2.pt"
-MEAN = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
-STD = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
+OUT = "D:/git practice/unicancer-ai/results_ultrasound_finetune.md"
+EPOCHS, BATCH, SEED = 4, 32, 0
+FROZEN_B = {"busi": 0.884, "breast": 0.778, "busbra": 0.795}  # results_ultrasound_lodo_extra.md, variant B
 T0 = time.time()
+P = lambda *a: print(f"[{time.time()-T0:6.0f}s]", *a, flush=True)  # noqa: E731
 
 
-def net():
-    import timm
-    return timm.create_model("resnet18.a1_in1k", pretrained=True, num_classes=1)
+def stem(net, x):
+    x = net.maxpool(net.act1(net.bn1(net.conv1(x))))
+    return net.layer3(net.layer2(net.layer1(x)))
 
 
-_cache = {}
+@torch.no_grad()
+def cache_l3(name, net):
+    path = f"{UL.U}/l3_{name}.npy"
+    r = dict(np.load(f"{UL.U}/roi_{name}.npz", allow_pickle=False))
+    d = load(name)
+    if not os.path.exists(path):
+        mm = np.lib.format.open_memmap(path + ".tmp", mode="w+", dtype=np.float16, shape=(len(r["idx"]), 1024, 16, 16))
+        for k, (i, b) in enumerate(zip(r["idx"], r["box"])):
+            mm[k] = stem(net, UL.crop_tensor(str(d["path"][i]), tuple(int(v) for v in b))[None])[0].numpy().astype(np.float16)
+            if (k + 1) % 200 == 0:
+                P(f"l3 {name} {k+1}/{len(r['idx'])}")
+        mm.flush(); del mm
+        os.replace(path + ".tmp", path)
+    X = np.load(path, mmap_mode="r")
+    y = (d["label"][r["idx"]] == "malignant").astype(int)
+    return X, y, d["group"][r["idx"]]
 
 
-def img(path):
-    if path not in _cache:
-        _cache[path] = Image.open(path).convert("L").resize((256, 256), Image.BILINEAR)
-    return _cache[path]
+class Head(torch.nn.Module):
+    def __init__(self, layer4):
+        super().__init__()
+        self.layer4 = layer4
+        self.fc = torch.nn.Linear(2048, 1)
+
+    def forward(self, x):
+        return self.fc(self.layer4(x).mean(dim=(2, 3)))[:, 0]
 
 
-def to_t(im):
-    a = torch.from_numpy(np.asarray(im, np.float32) / 255.0)[None].repeat(3, 1, 1)
-    return (a - MEAN) / STD
-
-
-def augment(im, rng):
-    s = rng.uniform(0.75, 1.0); w = int(256 * s); x0, y0 = rng.integers(0, 256 - w + 1, 2)
-    im = im.crop((x0, y0, x0 + w, y0 + w)).resize((SIZE, SIZE), Image.BILINEAR)
-    if rng.random() < 0.5:
-        im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    im = im.rotate(rng.uniform(-10, 10), resample=Image.BILINEAR)
-    a = np.asarray(im, np.float32) * rng.uniform(0.85, 1.15) + rng.uniform(-15, 15)
-    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-
-
-def plain(im):
-    return im.resize((SIZE, SIZE), Image.BILINEAR)
-
-
-def train(paths, y, seed=0):
-    torch.manual_seed(seed); rng = np.random.default_rng(seed)
-    m = net()
-    head = [p for n, p in m.named_parameters() if n.startswith("fc")]
-    body = [p for n, p in m.named_parameters() if not n.startswith("fc")]
-    opt = torch.optim.AdamW([{"params": body, "lr": 1e-4}, {"params": head, "lr": 1e-3}], weight_decay=1e-4)
-    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, EPOCHS)
-    lossf = nn.BCEWithLogitsLoss(pos_weight=torch.tensor((y == 0).sum() / max((y == 1).sum(), 1), dtype=torch.float32))
+def train(net, data, names):
+    torch.manual_seed(SEED); rng = np.random.default_rng(SEED)
+    m = Head(copy.deepcopy(net.layer4))
+    for mod in m.layer4.modules():  # freeze BatchNorm statistics and affine terms
+        if isinstance(mod, torch.nn.BatchNorm2d):
+            mod.weight.requires_grad_(False); mod.bias.requires_grad_(False)
+    opt = torch.optim.AdamW([{"params": [p for p in m.layer4.parameters() if p.requires_grad], "lr": 1e-4},
+                             {"params": m.fc.parameters(), "lr": 1e-3}], weight_decay=1e-4)
+    idx = [(n, k) for n in names for k in range(len(data[n][1]))]
+    y_all = np.array([data[n][1][k] for n, k in idx])
+    pos_w = torch.tensor((1 - y_all).sum() / max(y_all.sum(), 1), dtype=torch.float32)
     for ep in range(EPOCHS):
         m.train()
-        order = rng.permutation(len(paths))
-        for s in range(0, len(order), BS):
-            idx = order[s:s + BS]
-            x = torch.stack([to_t(augment(img(paths[i]), rng)) for i in idx])
-            loss = lossf(m(x).squeeze(1), torch.tensor(y[idx], dtype=torch.float32))
-            opt.zero_grad(); loss.backward(); opt.step()
-        sched.step()
+        for mod in m.layer4.modules():  # BatchNorm keeps its ImageNet running statistics
+            if isinstance(mod, torch.nn.BatchNorm2d):
+                mod.eval()
+        order = rng.permutation(len(idx)); tot = 0.0
+        for s in range(0, len(order), BATCH):
+            bt = [idx[j] for j in order[s:s + BATCH]]
+            x = torch.from_numpy(np.stack([np.asarray(data[n][0][k], np.float32) for n, k in bt]))
+            flip = torch.from_numpy(rng.random(len(bt)) < 0.5)
+            x[flip] = x[flip].flip(-1)
+            yb = torch.tensor([data[n][1][k] for n, k in bt], dtype=torch.float32)
+            loss = torch.nn.functional.binary_cross_entropy_with_logits(m(x), yb, pos_weight=pos_w)
+            opt.zero_grad(); loss.backward(); opt.step(); tot += float(loss) * len(bt)
+        P(f"  epoch {ep+1}/{EPOCHS} loss {tot/len(idx):.4f}")
     return m.eval()
 
 
 @torch.no_grad()
-def predict(m, paths, with_cam=False):
-    ps, cams = [], []
-    for s in range(0, len(paths), 32):
-        x = torch.stack([to_t(plain(Image.open(p).convert("L").resize((256, 256), Image.BILINEAR))) for p in paths[s:s + 32]])
-        fm = m.forward_features(x)  # B x 512 x 7 x 7
-        logit = m.forward_head(fm).squeeze(1)
-        ps += torch.sigmoid(logit).tolist()
-        if with_cam:
-            w = m.fc.weight[0]
-            cams += [np.tensordot(w.numpy(), f.numpy(), axes=1) for f in fm]
-    return np.array(ps), cams
+def predict(m, X):
+    return np.concatenate([torch.sigmoid(m(torch.from_numpy(np.asarray(X[s:s + 64], np.float32)))).numpy() for s in range(0, len(X), 64)])
 
 
 def main():
-    P = lambda *a: print(*a, flush=True)  # noqa: E731
-    b = load("busi")
-    lab = b["label"]; paths = list(b["path"]); y = (lab == "malignant").astype(int)
-    g, _ = clusters(b["phash"], b["feats"])
-    oof = np.zeros(len(y)); hits, base = [], []
-    for k, (tr, te) in enumerate(StratifiedGroupKFold(5, shuffle=True, random_state=100).split(paths, y, g)):
-        m = train([paths[i] for i in tr], y[tr], seed=k)
-        p, cams = predict(m, [paths[i] for i in te], with_cam=True)
-        oof[te] = p
-        for i, cam in zip(te, cams):
-            mp = str(b["mask"][i])
-            if lab[i] == "normal" or not mp or mp == "nan" or not os.path.exists(mp):
-                continue
-            mk = np.asarray(Image.open(mp).convert("L").resize((cam.shape[1], cam.shape[0]), Image.NEAREST)) > 0
-            if mk.sum():
-                yx = np.unravel_index(np.argmax(cam if lab[i] == "malignant" else -cam), cam.shape)
-                hits.append(bool(mk[yx])); base.append(mk.mean())
-        P(f"fold {k} AUC {roc_auc_score(y[te], p):.3f} {time.time()-T0:.0f}s")
-    auc = roc_auc_score(y, oof)
-    P("grouped CV AUC", round(auc, 3), "pointing", round(np.mean(hits), 3), "baseline", round(np.mean(base), 3))
-    final = train(paths, y, seed=99)
-    L = ["# Ultrasound expert v2: fine-tuned ResNet18 (BUSI)", "",
-         f"End-to-end fine-tuning on CPU ({EPOCHS} epochs, augmentation), same duplicate-cluster grouping as v1. "
-         "Architecture pool -> linear, so class activation maps are exact.", "",
-         f"- BUSI grouped 5-fold CV AUC (malignant vs benign+normal): **{auc:.3f}**",
-         f"- CAM peak inside the lesion mask (held-out lesion images, n={len(hits)}): **{np.mean(hits):.3f}** (random baseline {np.mean(base):.3f})", "",
-         "## External tests (final model trained on all BUSI)", "", "| Test set | Patients | AUC (95% CI) | Sensitivity | Specificity |", "|---|---|---|---|---|"]
-    ext = {}
-    for name, title in [("breast", "BrEaST-Lesions_USG (Poland)"), ("busbra", "BUS-BRA (Brazil)")]:
-        d = load(name)
-        if d is None:
-            continue
-        p, _ = predict(final, list(d["path"]))
-        dfp = pd.DataFrame({"g": d["group"], "y": (d["label"] == "malignant").astype(int), "p": p}).groupby("g").agg(y=("y", "max"), p=("p", "mean"))
-        ci = boot_ci(dfp.y.values, dfp.p.values); a = roc_auc_score(dfp.y, dfp.p)
-        L.append(f"| {title} | {len(dfp)} | {a:.3f} ({ci[0]:.3f}-{ci[1]:.3f}) | {(dfp.p[dfp.y==1]>=.5).mean():.3f} | {(dfp.p[dfp.y==0]<.5).mean():.3f} |")
-        ext[name] = (dfp.y.values.tolist(), dfp.p.values.tolist())
-        P("external", name, round(a, 3), ci.round(3))
-    L += ["", f"Runtime {time.time()-T0:.0f} s. Script: scripts/us_finetune.py."]
+    net = load_backbone()
+    data = {n: cache_l3(n, net) for n in UL.NAMES}
+    for n in UL.NAMES:
+        P(n, data[n][0].shape, int(data[n][1].sum()), "malignant")
+    L = ["# Ultrasound: fine-tuning the last ResNet stage vs frozen features, on unseen hospitals", "",
+         "Lesion crops as in us_lodo.py. Fine-tuned: layer4 + linear head, trained on two hospitals, tested on the third; "
+         f"settings fixed in advance ({EPOCHS} epochs, AdamW, flips, BatchNorm frozen, class-balanced loss, seed {SEED}). "
+         "Frozen: logistic regression on frozen features, penalty chosen on the training hospitals (the app's model).", "",
+         "| Held-out hospital | Trained on | Frozen features (app) | Fine-tuned layer4 (95% CI) |", "|---|---|---|---|"]
+    res = {}
+    for te in UL.NAMES:
+        trs = [n for n in UL.NAMES if n != te]
+        P("train for", te, "on", trs)
+        m = train(net, data, trs)
+        X, y, g = data[te]
+        pt = UL.patient(y, predict(m, X), g)
+        auc = roc_auc_score(pt.y, pt.p); lo, hi = boot_ci(pt.y.values, pt.p.values)
+        res[te] = auc
+        L.append(f"| {UL.NAMES[te]} | {' + '.join(UL.NAMES[t] for t in trs)} | {FROZEN_B[te]:.3f} | {auc:.3f} ({lo:.3f}-{hi:.3f}) |")
+        P(te, "fine-tuned AUC", round(auc, 3), "frozen", FROZEN_B[te])
+    L += [f"| Mean | | {np.mean(list(FROZEN_B.values())):.3f} | {np.mean(list(res.values())):.3f} |", "",
+          f"Runtime {time.time()-T0:.0f} s. Script: scripts/us_finetune.py."]
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write("\n".join(L) + "\n")
-    torch.save({"state": final.state_dict(), "arch": "resnet18.a1_in1k", "size": SIZE, "cv_auc": auc,
-                "pointing": float(np.mean(hits)), "external": ext, "version": "ultrasound-ft-v2-resnet18"}, MODEL)
-    P("wrote", OUT, MODEL)
+    P("wrote", OUT)
 
 
 if __name__ == "__main__":

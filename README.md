@@ -2,7 +2,7 @@
 
 UNICANCER AI estimates how likely it is that a woman has breast cancer by combining several kinds of evidence, the way a clinician combines test results. Each module is a separate model, trained on public data, tested on data it never saw (other hospitals, labs or countries wherever that was possible), and each explains its own output. A fusion layer turns each module's score into a likelihood ratio and updates the probability step by step. A waterfall chart shows how much each result moved it.
 
-It is a research prototype, not a medical device.
+It is a research prototype, not a medical device. The full write-up (design, methods, results, explanation tests, limitations) is in [`docs/REPORT.md`](docs/REPORT.md).
 
 ## The pathway and what each module achieved
 
@@ -20,7 +20,7 @@ Every number below is from data the model did not train on. The `results_*.md` f
 
 **Are the explanations right?** (`results_explanations.md`)
 - Linear modules (risk, genes, mammogram tiles) show exact contributions, faithful by construction.
-- Slide attention: removing the 1% most-attended patches pushes 48% of metastatic slides below 0.5; removing 1% at random, none. Checked against CAMELYON17's tumour outlines (never used in training): the top patch is tumour in 65% of slides vs 4.9% by chance. On an unseen hospital it found the tumour in every slide it called positive and in none it called negative.
+- Slide attention: removing the 1% most-attended patches pushes 48% of metastatic slides below 0.5; removing 1% at random, none. Checked against CAMELYON17's tumour outlines (never used in training): the top patch is tumour in 65% of slides vs 4.9% by chance. On hospitals the model never saw: 58% (macro-metastases 17 of 17); when the model calls a slide positive, its top patch is tumour in 86% of slides, and when it calls negative, in 16%.
 - Ultrasound lesion map: blurring the most supportive quarter weakens the call, random blurring does not, and blurring the least supportive quarter strengthens it.
 - The mammogram tile map points at the cancer inside DMID (58% vs 39%) and only weakly on external film (39% vs 27%), where the model itself fails.
 
