@@ -456,7 +456,7 @@ async function renderNodes() {
   if ($('#n-map')) {
     const showMap = () => {
       const v = S.maps[$('#n-map').value], rev = $('#n-maprev').checked;
-      $('#n-mapview').innerHTML = `<img class="us" src="${v.png}" style="max-width:420px"><p class="muted">${v.n_patches} tissue patches · metastasis score ${pct(v.score)} · model call: <b>${v.score >= .5 ? 'metastasis' : 'no metastasis'}</b>${rev ? ` · true label: <b>${esc(v.label)}</b>` : ''}</p>`;
+      $('#n-mapview').innerHTML = `<img class="us" src="${rev && v.png_truth ? v.png_truth : v.png}" style="max-width:420px"><p class="muted">${v.n_patches} tissue patches · metastasis score ${pct(v.score)} · model call: <b>${v.score >= .5 ? 'metastasis' : 'no metastasis'}</b>${rev ? ` · true label: <b>${esc(v.label)}</b>` : ''}</p>`;
     };
     $('#n-map').onchange = showMap; $('#n-maprev').onchange = showMap; showMap();
   }

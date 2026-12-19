@@ -4,6 +4,8 @@ Retrains the CAMELYON17 ABMIL with one hospital held out (default: centre 4), th
 each tissue patch at its position (patch coordinates from HF Dearcat/CPathPatchFeature camelyon/patches/*.h5),
 coloured by the model's attention (normalised within the slide). Grey = tissue with low attention.
 Adds {"maps": {slide: data-URL PNG}} to app/data/slides_demo.json.
+For the slides with a pathologist's tumour outline (CAMELYON17 annotations, see explain_faithfulness.py), the outline
+is drawn in blue around the tumour patches; the model never saw it.
 """
 import base64
 import io
@@ -17,12 +19,13 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(__file__))
+from explain_faithfulness import tumour_patches  # noqa: E402
 from slides_camelyon import DEMO_JSON, ENC, build_cache, labels, train_abmil  # noqa: E402
 
 COORDS = "H:/unicancer-data/camelyon/c17_coords"
 
 
-def render(coords, att, ps, max_side=480):
+def render(coords, att, ps, max_side=480, tum=None):
     """grey = tissue; colour = attention rank within the slide (top 10% of patches, darkest red = most attended).
     Attention is very peaked (a few patches out of thousands), so ranks are shown, and hot patches are spread by one
     patch for visibility at this size."""
@@ -41,6 +44,10 @@ def render(coords, att, ps, max_side=480):
     h = heat[..., None]
     col = np.where(h > 0, warm * (1 - h) + hot * h, grey)
     img[tissue | (heat > 0)] = col[tissue | (heat > 0)]
+    if tum is not None and tum.any():  # pathologist's outline: a blue ring just outside the tumour patches
+        from scipy.ndimage import binary_dilation
+        T = np.zeros((H, W), bool); T[gy, gx] = tum
+        img[binary_dilation(T, iterations=2) & ~T] = np.array([0.10, 0.35, 0.85])
     im = Image.fromarray((img * 255).astype(np.uint8))
     s = max_side / max(W, H)
     im = im.resize((max(1, int(W * s)), max(1, int(H * s))), Image.NEAREST)
@@ -79,15 +86,20 @@ def main(centre=4):
         with torch.no_grad():
             logit, att = m(x)
         atts[slide] = att.numpy()
+        tum = tumour_patches(slide, coords, ps)
+        outlined = bool(tum is not None and tum.any())
         maps[slide] = {"png": render(coords, att.numpy(), ps), "score": float(torch.sigmoid(logit)), "label": str(lab[i]),
-                       "center": int(cen[i]), "n_patches": int(len(x))}
+                       "center": int(cen[i]), "n_patches": int(len(x)), "outlined": outlined}
+        if outlined:  # shown only when the user reveals the truth
+            maps[slide]["png_truth"] = render(coords, att.numpy(), ps, tum=tum)
         print(slide, lab[i], round(float(torch.sigmoid(logit)), 3), flush=True)
     np.savez_compressed(f"H:/unicancer-data/camelyon/att_{ENC}_c{centre}.npz", **atts)
     demo = json.load(open(DEMO_JSON))
     demo["maps"] = maps
     demo["maps_note"] = (f"Attention maps for hospital {centre}, from a model trained on the other four hospitals. "
                          "Grey = tissue; coloured = the 10% of patches with the most attention (dark red = most), spread slightly so they are "
-                         "visible at this size. Features: " + ENC + ".")
+                         "visible at this size. Revealing the label adds, on " + str(sum(v["outlined"] for v in maps.values())) + " slides, a blue ring around the pathologists' "
+                         "tumour outline from CAMELYON17, which the model never saw. Features: " + ENC + ".")
     json.dump(demo, open(DEMO_JSON, "w"))
     print("maps", len(maps))
 

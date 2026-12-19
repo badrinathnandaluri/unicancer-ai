@@ -14,9 +14,15 @@ Every number below is from data the model did not train on. The `results_*.md` f
 | 2. Blood (serum miRNA) | Does her blood carry a cancer signal? | GSE73002, GSE211692, GSE255660 | confound probes; prospective cohort | **not used**: the published near-perfect AUCs came from collection site, batch and date; prospective AUC 0.50–0.58 ≈ age alone | the confound evidence |
 | 3a. Mammogram, whole image | Is there a cancer in this image, and where? | DMID (India), 510 digital images | grouped CV (blocks of consecutive images); external: MIAS (UK, film), CMMD (China, digital) | internal AUC 0.826; **MIAS 0.52–0.56 (fails on film)**; CMMD ⟨CMMD⟩ | exact per-tile contributions (tile map); top tile hits the cancer 58% vs 39% by chance (internal) |
 | 3b. Mammogram, marked finding | Is this marked finding malignant? | DMID + MIAS findings | train on one site, test on the other | DMID→MIAS 0.712; MIAS→DMID 0.556 | class activation map over the finding |
-| 4. Ultrasound | Is this marked lesion malignant? | BUSI (Egypt), BrEaST (Poland), BUS-BRA (Brazil) | leave-one-hospital-out (penalty chosen on the training hospitals only) | lesion-region AUC 0.884 / 0.778 / 0.795 on the unseen hospital; radiologist BI-RADS 0.930 / 0.891 (Poland / Brazil) | class activation map over the lesion |
+| 4. Ultrasound | Is this marked lesion malignant? | BUSI (Egypt), BrEaST (Poland), BUS-BRA (Brazil) | leave-one-hospital-out (penalty chosen on the training hospitals only) | lesion-region AUC 0.884 / 0.778 / 0.795 on the unseen hospital; radiologist BI-RADS 0.930 / 0.891 (Poland / Brazil) | class activation map over the lesion; blurring its top quarter removes about a third of the evidence, random blurring none (80% of held-out crops) |
 | 5. Biopsy tissue RNA | Is this tissue tumor? | TCGA (train), GSE58135 and GTEx (test) | external lab and pipeline | tumor vs adjacent AUC 0.996; tumors called 83/84, healthy GTEx 0/80, adjacent 4/51 | per-gene contributions |
-| 6. Lymph-node slides | Has the cancer spread to a node? (staging) | CAMELYON17, 5 Dutch hospitals | leave-one-hospital-out | attention-MIL AUC per unseen hospital 0.91–0.98 (pooled 0.954, ImageNet-ResNet50 patch features; the pathology model CHIEF gave 0.950); patient level 0.952 | attention over tissue patches (maps on the slide grid) |
+| 6. Lymph-node slides | Has the cancer spread to a node? (staging) | CAMELYON17, 5 Dutch hospitals | leave-one-hospital-out | attention-MIL AUC per unseen hospital 0.91–0.98 (pooled 0.954, ImageNet-ResNet50 patch features; the pathology model CHIEF gave 0.950); patient level 0.952 | attention over tissue patches (maps on the slide grid); the most-attended patch lies inside the pathologist's tumour outline in 65% of slides vs 4.9% by chance (100% for macro-metastases) |
+
+**Are the explanations right?** (`results_explanations.md`)
+- Linear modules (risk, genes, mammogram tiles) show exact contributions, faithful by construction.
+- Slide attention: removing the 1% most-attended patches pushes 48% of metastatic slides below 0.5; removing 1% at random, none. Checked against CAMELYON17's tumour outlines (never used in training): the top patch is tumour in 65% of slides vs 4.9% by chance. On an unseen hospital it found the tumour in every slide it called positive and in none it called negative.
+- Ultrasound lesion map: blurring the most supportive quarter weakens the call, random blurring does not, and blurring the least supportive quarter strengthens it.
+- The mammogram tile map points at the cancer inside DMID (58% vs 39%) but not on external film, where the model itself fails.
 
 **Fusion:**
 - Posterior odds = pre-test odds × Π LR.
@@ -59,11 +65,13 @@ Data lives on `H:\unicancer-data` (not in git). Each script writes its own resul
 |---|---|
 | Risk | `risk_bcsc.py` |
 | Blood | `blood_mirna.py`, `blood_gse211692.py` (+ `blood_gse211692_months.py`), `blood_gse255660.py` |
-| Mammogram | `mammo_dmid.py`, `mammo_mias.py` (`MIAS_SCALE=phys` for matched scale), `mammo_roi_lodo.py`, `mammo_roi_demo.py`, `download_cmmd.py`, `mammo_cmmd.py` |
+| Mammogram | `mammo_dmid.py`, `mammo_mias.py` (`MIAS_SCALE=phys` for matched scale), `mammo_roi_lodo.py`, `mammo_roi_demo.py`, `download_cmmd.py`, `mammo_cmmd.py`, `fusion_check_cmmd.py` |
 | Ultrasound | `us_extract.py` (per cohort manifest), `us_detect.py`, `us_lodo.py`, `us_lodo_extra.py` (builds the app bundle), `fusion_check.py` |
 | Tissue RNA | `healthy_vs_cancer.py`, `external_gse58135.py`, `export_detection_model.py` |
 | Slides | `download_camelyon_feats.py`, `slides_camelyon.py` (`SLIDE_ENC=chief` or `r50`), `slides_attention_maps.py` |
 | Fusion calibration and demo cases | `calibrate_lr.py` |
+| Explanation tests | `explain_faithfulness.py` (deletion tests; pointing against CAMELYON17 tumour outlines) |
+| App behaviour | `tests/smoke_test.py` |
 
 ## Data sources and licences (all public)
 
@@ -77,8 +85,9 @@ Data lives on `H:\unicancer-data` (not in git). Each script writes its own resul
 - TCGA-BRCA and GTEx via UCSC Xena Toil.
 - GEO GSE58135, GSE73002, GSE211692, GSE255660.
 - CAMELYON17 patch features (Hugging Face `Dearcat/CPathPatchFeature`).
+- CAMELYON17 tumour outlines for 50 slides (CC0; public `camelyon-dataset` S3 bucket; Bandi et al. 2019), used only to test the attention maps.
 
-The VinDr-Mammo copy on Hugging Face was deliberately not used (data-use agreement).
+The VinDr-Mammo copy on Hugging Face was deliberately not used (data-use agreement). A third mammography site with normal images would be the next step for the whole-image model: CDD-CESM (TCIA, downloadable only through IBM Aspera), INbreast (on request) or VinDr-Mammo (PhysioNet credentialing).
 
 ---
 

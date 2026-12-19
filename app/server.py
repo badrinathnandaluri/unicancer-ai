@@ -46,6 +46,8 @@ EVIDENCE = {
     "mammo_mias_phys": ("Mammography: MIAS at matched physical scale", "results_mammo_mias_phys.md"),
     "mammo_roi": ("Mammography: marked finding across sites", "results_mammo_roi.md"),
     "risk": ("Risk factors: BCSC", "results_risk.md"),
+    "explanations": ("Explanations: are they faithful? (deletion tests, pathologist outlines)", "results_explanations.md"),
+    "fusion_check_cmmd": ("Fusion check 2: age + mammogram on the same women (CMMD)", "results_fusion_check_cmmd.md"),
     "slides_r50": ("Lymph-node slides: CAMELYON17 (current model, with maps)", "results_slides_camelyon17_r50.md"),
     "slides": ("Lymph-node slides: CAMELYON17 with CHIEF features", "results_slides_camelyon17.md"),
     "blood1": ("Blood miRNA: GSE73002 (confound found)", "results_blood.md"),

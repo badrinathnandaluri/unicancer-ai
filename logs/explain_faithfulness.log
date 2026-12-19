@@ -1,0 +1,8 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[   234s] E1 busi 60
+[   448s] E1 breast 120
+[   657s] E1 busbra 180
+[   748s] E2 centre None 145
+[   765s] E2 centre 4 30
+[   790s] E4 60
+[   790s] wrote D:/git practice/unicancer-ai/results_explanations.md

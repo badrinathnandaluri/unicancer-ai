@@ -296,7 +296,7 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
 - Overview card 3 now reads "works in-hospital, fails elsewhere" and gives the 0.71 / 0.56 finding transfer numbers.
 - Test server stopped (my PID 16240).
 
-### 07:50 — per-person report in the work-up; risk model bug found and fixed
+### 07:43 — per-person report in the work-up; risk model bug found and fixed
 - **Work-up report.** The fusion result now has a "What each test looked at" card:
   - risk answers with their effect on the odds;
   - mammogram tile map;
@@ -315,3 +315,14 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
   - "does not do" now mentions the mammogram's external failure;
   - the mammogram AUC is shown as 0.83 (0.826 is the mean of 3 repeats, 0.834 the saved repeat).
 - `/api/risk` and `/api/fusion` return 422 for invalid answer codes. The smoke test now has 80 checks, all passing.
+- Convergence check of the other saved models: they are strongly penalised (alpha 100–10,000 on standardised features). Refitting the app's ultrasound head at tol 1e-10 changed predictions by at most 0.002 (mean 0.0002), so only the rare-event, count-weighted risk fit was affected.
+
+### 07:55 — slide attention maps re-rendered; pathologist outlines added
+- `slides_attention_maps.py` (r50) finished the centre-4 held-out model in about 19 min and saved it to `H:/unicancer-data/camelyon/abmil_r50_loho_c4.pt`, so maps can now be re-rendered without retraining.
+- Held-out calls are unchanged: macro 25/25 positive, micro 3/5, ITC 0/8, negatives 0/6.
+- Maps are now visible: rank-based top 10% of patches, warm to dark red.
+- Downloaded CAMELYON17's 50 tumour-outline XMLs (CC0, about 2 MB) from the public `camelyon-dataset` S3 bucket to `H:/unicancer-data/camelyon/annotations/`.
+- `tumour_patches()` in `explain_faithfulness.py` marks a 512-px patch as tumour if any of 5x5 points across it lies inside a Tumor polygon and outside Exclusion.
+- 10 centre-4 maps (5 ITC, 2 micro, 3 macro) carry a second image with a blue ring around the outlined tumour. The app shows it only after "reveal label", so the truth isn't given away.
+- Example: patient_092_node_1 (macro, held out). The outlined tumour is the darkest-red block. There is a second attended area elsewhere; the E4 pointing test will quantify this.
+- `explain_faithfulness.py` now has E4 (pointing vs outlines; app model on all 50, held-out model on centre 4's 10) and a held-out E2 row. Running now.
