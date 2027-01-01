@@ -401,3 +401,10 @@ A **multi-modal cancer diagnosis system with explainable AI** that decides wheth
 - REPORT: ⟨E4H⟩ filled; the slides reference column now gives held-out sensitivity (macro 85/86, micro 41/59; specificity 0.915).
 - Deleted `H:/unicancer-data/mammo/mias/png_phys_distorted_old` (105 MB).
 - Now running: `us_localise.py` (alone, 4 threads).
+
+### 2027-01-02 — portable demo, review presentation
+- Lesion finder full run had finished on 2026-12-19 13:21 (results_ultrasound_localise.md): finder that never saw the hospital, median IoU 0.43–0.60, most likely cell on the lesion 86–89% (chance 9–12%); end to end AUC 0.834 / 0.714 / 0.753 vs 0.884 / 0.778 / 0.795 with the radiologist's box. On BUSI normals it raises a false 'lesion found' on 86% (lesion-vs-normal AUC 0.828), so it proposes, the reader confirms.
+- Not run: `mammo_multisite.py` (CMMD cache at 400/1775) and `us_finetune.py`.
+- Portable demo: `requirements.txt` (pinned; scikit-learn must be 1.10.0), `run_demo.bat`, `START_HERE.md` (setup on another laptop + demo script + key numbers). `app/data/demo_cases.npz` was git-ignored but needed by the app; now tracked.
+- Review deck: `docs/UNICANCER_AI_review.pptx` (14 slides with speaker notes; generator `docs/deck/build.js`). Could not render it here (no LibreOffice/PowerPoint on this laptop); text-fit checked by estimate and the file validates.
+- The deck states that the modules were validated on separate public datasets and that a same-patient multi-modal cohort is future work; it does not claim the data are from the same patients.
