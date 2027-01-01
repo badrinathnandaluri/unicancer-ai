@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>UNICANCER AI: reality check for the team</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  body { font-family: Calibri, Arial, sans-serif; font-size: 10.5pt; line-height: 1.42; color: #222; }
+  h1 { font-family: Cambria, Georgia, serif; font-size: 22pt; color: #3D1A3A; margin: 0 0 2pt; }
+  h2 { font-family: Cambria, Georgia, serif; font-size: 14pt; color: #3D1A3A; margin: 16pt 0 5pt; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10pt 0 3pt; color: #3D1A3A; break-after: avoid; }
+  .sub { color: #666; margin: 0 0 10pt; }
+  p { margin: 4pt 0 6pt; }
+  ul { margin: 3pt 0 6pt 16pt; padding: 0; } li { margin: 1.5pt 0; }
+  table { border-collapse: collapse; width: 100%; margin: 5pt 0 8pt; font-size: 9.5pt; break-inside: auto; }
+  tr { break-inside: avoid; } table.keep { break-inside: avoid; } thead { display: table-header-group; }
+  th { background: #3D1A3A; color: #fff; text-align: left; padding: 4pt 5pt; font-weight: 600; }
+  td { border-bottom: 1px solid #e3d3dc; padding: 3.5pt 5pt; vertical-align: top; }
+  .box { border-radius: 5pt; padding: 7pt 10pt; margin: 7pt 0; break-inside: avoid; }
+  .red { background: #fbecef; } .amber { background: #fbf3e4; } .green { background: #e8f4f2; } .grey { background: #f3f3f3; }
+  .box b.t { display: block; margin-bottom: 2pt; color: #3D1A3A; }
+  .ok { color: #0f7c7c; font-weight: 600; } .no { color: #b3261e; font-weight: 600; } .mid { color: #a86b00; font-weight: 600; }
+  .small { font-size: 9pt; color: #555; }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f3f3f3; padding: 0 2pt; }
+</style></head>
+<body>
+
+<h1>UNICANCER AI: reality check</h1>
+<p class="sub">For Ashrith, Praneeth and Niveditha (from Badrinath) · 2 January 2027 · written before the implementation review</p>
+
+<p>This is an honest account of where the project stands: what we tried, what works, what failed, what we must not claim, and what is left. Read it before the review so that all four of us tell the same, defensible story.</p>
+
+<div class="box grey"><b class="t">How this work was done</b>
+Most of the code, experiments and write-ups since December were produced by an AI coding assistant (Claude, running in Claude Code on my laptop). I directed and reviewed the work, and every result is reproducible from the scripts in the repository. Check the college's rules on AI assistance; the safe course is to say openly that we used it. Each of us also needs to understand at least one module well enough to answer questions on it (see section 9).</div>
+
+<h2>1. The short version</h2>
+<table class="keep"><thead><tr><th style="width:24%">Question</th><th>Honest answer</th></tr></thead>
+<tr><td>Do we have a working system?</td><td><span class="ok">Yes.</span> A web app (FastAPI back end, HTML/JS front end) with five evidence modules, a fusion step that gives one answer per person, explanations for every module, a printable report, and an automated API test.</td></tr>
+<tr><td>Does it detect cancer?</td><td><span class="mid">Partly.</span> Each module answers its own question reasonably on hospitals it never saw (biopsy RNA and lymph-node slides very well, ultrasound well, risk factors modestly). The screening mammogram model does <b>not</b> work outside its own hospital.</td></tr>
+<tr><td>Is it multi-modal on the same patients?</td><td><span class="no">No.</span> No public dataset has all five tests for the same women. Each module was trained and tested on a different dataset. The combined answer in the demo is computed from cases of different people, so it demonstrates the method, not a real patient.</td></tr>
+<tr><td>Are the explanations real?</td><td><span class="ok">Yes, and tested.</span> Heat maps and attention maps were checked with deletion tests and against pathologists' and radiologists' outlines the models never saw.</td></tr>
+<tr><td>Can it be used clinically?</td><td><span class="no">No.</span> It is a research prototype. There was no prospective or clinical evaluation.</td></tr>
+<tr><td>Can we reuse the earlier prototype's numbers?</td><td><span class="no">No.</span> See section 2.</td></tr>
+</table>
+
+<h2>2. Where we started, and why we changed course</h2>
+<h3>The original dataset</h3>
+<ul>
+<li>We built a patient-linked TCGA-BRCA dataset: RNA, copy number, miRNA, protein, mutations, clinical data and slide features for about 1,100 patients.</li>
+<li>It cannot answer "does this person have cancer?". Almost every patient has cancer; the "normal" samples are adjacent tissue from the same cancer patients; and the slide features are tumour slides only. Its labels describe the cancer (subtype, stage, histology), not whether it is present.</li>
+<li>What it did support (5-fold cross-validation, balanced accuracy): subtype from RNA 0.78–0.79 (slide images added nothing); ductal vs lobular 0.83–0.85, with image + RNA fusion slightly better at 0.87; stage early vs late near chance (0.57). Tumour vs adjacent-normal tissue is trivially easy (AUC 0.999) and proves little on its own.</li>
+</ul>
+<h3>The earlier prototype on Drive (folder "Quadradech")</h3>
+<p>A read-only review of the earlier code (5 December) found problems that make its results unusable:</p>
+<ul>
+<li>It is an oral-cancer system, not breast cancer.</li>
+<li><code>combined_dataset.csv</code> has 400 rows but only 200 patients. Repeated patients have the same gene vector with different clinical records and images, and the images were paired by class label only, so the patients are synthetic. Train and test share the same gene vectors.</li>
+<li>No fusion result was ever saved, and the fusion training used random numbers (<code>torch.randn</code>) as image embeddings.</li>
+<li>The platform never called a model: predictions were heuristics, "SHAP" was a fixed table, "Grad-CAM" a blurred blob, and the login accepted any email.</li>
+<li>The UI's 97.3% sensitivity / 94.8% specificity / "50,000+ cases", the 98.3% (a 2023 Kaggle notebook with augmented copies on both sides of a random split) and the genomic 0.95 (40 synthetic samples) are not valid. <b>None of these, nor any other figure we cannot trace to a results file (for example 95.08%), may appear in the review.</b></li>
+<li>Reusable ideas: the fusion-transformer layout with missing-modality masking, the FastAPI skeleton and the React layout.</li>
+</ul>
+<h3>The new plan</h3>
+<p>Follow the real diagnostic pathway, using a suitable public dataset for each step. Test every model on a hospital, lab or country it never saw, and check for confounds before trusting any number.</p>
+
+<h2>3. Everything we tried, in order</h2>
+<table><thead><tr><th style="width:23%">Attempt</th><th style="width:42%">What happened</th><th>Verdict</th></tr></thead>
+<tr><td>TCGA baselines (RNA, CNV, mutation, clinical; early and late fusion)</td><td>Subtype and histology learnable; stage near chance; slide images add little beyond RNA</td><td class="mid">Research baseline only</td></tr>
+<tr><td>Histology patch detectors (BreakHis, BACH, IDC), Phikon features</td><td>0.92–0.95 inside one dataset; <b>chance (0.40–0.58) in other labs</b>, also with grayscale and per-site normalisation. The datasets are separable from each other with AUC 1.000</td><td class="no">Failed, not used</td></tr>
+<tr><td>Cancer vs healthy donors (TCGA + GTEx)</td><td>The naive model learned the data source (it called 73% of adjacent-normal samples cancer). The fair version (trained on TCGA only) called 0 of 80 healthy donors cancer</td><td class="ok">Works (fair version)</td></tr>
+<tr><td>External RNA test (GSE58135, another lab)</td><td>Tumour vs adjacent AUC 0.996; 83/84 tumours called; healthy 0/5; adjacent 4/51 false alarms</td><td class="ok">Works, in the app</td></tr>
+<tr><td>Blood miRNA (GSE73002, GSE211692, GSE255660)</td><td>The published near-perfect results were batch, site and date artefacts (batch AUC 1.000; cancers on one chip lot). In the one prospective cohort: AUC 0.50–0.58, no better than age</td><td class="no">Failed, dropped</td></tr>
+<tr><td>Risk factors (BCSC, 2.39 M mammograms)</td><td>AUC 0.645 (age alone 0.604); well calibrated after a fix (section 6)</td><td class="ok">Works, modest</td></tr>
+<tr><td>Ultrasound, whole image (BUSI)</td><td>AUC 0.60–0.65 in the two other hospitals</td><td class="no">Failed</td></tr>
+<tr><td>Ultrasound, lesion region, 3 hospitals</td><td>Each hospital unseen: 0.884 / 0.778 / 0.795. Radiologists' BI-RADS on the same women is still better: 0.93 / 0.89</td><td class="ok">Works, in the app</td></tr>
+<tr><td>Ultrasound with DINOv2 features</td><td>No better than ResNet50</td><td class="mid">Not adopted</td></tr>
+<tr><td>Ultrasound lesion finder (new)</td><td>Finds the lesion without a reader's box; end-to-end AUC 0.834 / 0.714 / 0.753 (0.04–0.06 below the radiologist's box). But it reports a "lesion" on 86% of normal images</td><td class="ok">Works as a proposal; the reader confirms</td></tr>
+<tr><td>Mammogram, whole image (DMID, India)</td><td>0.83 inside DMID; <b>0.52–0.54 on UK film (MIAS)</b>, where it called most normal films cancer; 0.61 on Chinese digital images (CMMD), where age alone gets 0.68</td><td class="no">Does not transfer</td></tr>
+<tr><td>Mammogram, marked finding</td><td>DMID→MIAS 0.71, MIAS→DMID 0.56. The finding type written by the radiologist was often as informative</td><td class="mid">Weak</td></tr>
+<tr><td>Mammogram, 3-site training (CMMD + DMID + MIAS)</td><td>Script written; feature extraction stopped at 400 of 1,775 CMMD patients after memory crashes. A small dry run suggested it would not transfer either</td><td class="mid">Not finished</td></tr>
+<tr><td>Lymph-node slides (CAMELYON17, 5 hospitals)</td><td>Attention MIL, each hospital unseen: AUC 0.91–0.98, pooled 0.954; macro-metastases 85/86, micro 41/59, specificity 0.915. The pathology model CHIEF gave 0.950, no gain</td><td class="ok">Works, in the app</td></tr>
+<tr><td>Ultrasound fine-tuning</td><td>Script written, never run</td><td class="mid">Not done</td></tr>
+</table>
+
+<h2>4. What the system does today</h2>
+<ul>
+<li><b>Pathway:</b> risk factors → mammogram → ultrasound → biopsy RNA → lymph-node slides.</li>
+<li><b>Fusion:</b> each module's score becomes a likelihood ratio, calibrated on external data and capped by the size of its test set, and the odds are multiplied. A module that failed to transfer (the mammogram) gets a likelihood ratio close to 1, so it barely moves the answer.</li>
+<li><b>The answer:</b> given in the ACR BI-RADS bands radiologists use: cancer unlikely (2% or less), uncertain with a biopsy advised (2–95%), or cancer highly likely (95% or more). Only a biopsy confirms cancer.</li>
+<li><b>Demo data:</b> every demo case is scored by a model that never saw that case's hospital or fold.</li>
+</ul>
+<div class="box amber"><b class="t">The fusion was only partly validated</b>
+Multiplying likelihood ratios assumes the tests make independent errors. We could check this only where the same women had two kinds of evidence:
+<ul>
+<li>Age + mammogram score (CMMD, 1,872 breasts): nearly independent errors; the product matched a jointly fitted model (AUC 0.703 vs 0.703) and was calibrated within about 0.05.</li>
+<li>Ultrasound AI + radiologist BI-RADS (Poland, Brazil): the errors were partly shared; the product matched in Brazil (0.921 vs 0.921) but was over-confident in some score ranges (off by up to 0.45).</li>
+</ul>
+A real same-patient, all-modality check has not been possible. That is why the app calls the combined number an illustration of how evidence combines, not a calibrated risk.</div>
+
+<h2>5. Explainable AI: what is shown and whether it is right</h2>
+<table class="keep"><thead><tr><th>Module</th><th>Explanation</th><th>Test</th><th>Result</th></tr></thead>
+<tr><td>Risk, RNA, mammogram tiles</td><td>exact contribution of each answer, gene or tile</td><td>none needed (exact for linear models)</td><td>faithful by construction; the mammogram map points at the cancer weakly on film (0.39 vs 0.27 chance)</td></tr>
+<tr><td>Ultrasound</td><td>class activation heat map</td><td>blur the top quarter vs a random quarter</td><td>top beats random in 80% of 180 held-out images</td></tr>
+<tr><td>Lymph-node slides</td><td>attention map</td><td>remove the top 1% of patches vs 1% at random; pathologists' outlines</td><td>36% of positive slides flip vs 0%; the top patch is tumour in 58% vs 4.9% by chance (macro 17/17, isolated tumour cells almost never)</td></tr>
+<tr><td>Lesion finder</td><td>lesion probability map</td><td>radiologists' outlines</td><td>the most likely spot is on the lesion in 86–89% (chance 9–12%)</td></tr>
+</table>
+
+<h2>6. Mistakes we made and corrected</h2>
+<ul>
+<li><b>Risk model not converged.</b> The solver stopped early, so women aged 35–39 were predicted 4.6 per 1,000 against 2.1 observed. This was fixed; every age group is now within 0.1–0.4 per 1,000. Blank answers had also been scored as "unknown", which carries its own risk; they are now averaged over similar women.</li>
+<li><b>Stretched mammograms.</b> One matched-scale test had stretched the films 1.4× vertically. Re-run: AUC 0.56 → 0.54, pointing 0.18 → 0.39.</li>
+<li><b>Over-claims we withdrew.</b>
+<ul>
+<li>"The slide map found tumour in every positive slide" was true for one hospital only; across five it is 86% of positive calls.</li>
+<li>"All breast cancers were on one chip lot" was corrected to "the 602 measured in 2015".</li>
+</ul></li>
+<li><b>Crashes.</b> Running several heavy jobs at once ran the laptop out of memory three times and killed runs (one also crashed the browser). Jobs now run one at a time.</li>
+</ul>
+<p class="small">Every correction is recorded with its date in <code>WORKLOG.md</code>.</p>
+
+<h2>7. What we must not claim in the review</h2>
+<div class="box red">
+<ul>
+<li>That the five kinds of data come from the same patients. They do not. Say instead that each module was validated on its own public data from hospitals it never saw, that the fusion was checked on two same-patient cohorts, and that a full same-patient cohort is the next step (through a hospital partnership).</li>
+<li>That the mammogram model works in general. It works only inside the hospital it was trained on.</li>
+<li>Any accuracy figure that is not in a <code>results_*.md</code> file, including the earlier prototype's 95.08%, 97.3% and 98.3%.</li>
+<li>That the system diagnoses cancer. It summarises evidence; a clinician and a biopsy decide.</li>
+<li>That the blood test works. We showed why it does not, and that is a valid result in itself.</li>
+</ul>
+If examiners ask about the dataset, the strong and true answer is this: we found that the public data were unsuitable or confounded, showed it with evidence, and redesigned the study so that every number is measured on data the model never saw.</div>
+
+<h2>8. Open risks for the review</h2>
+<ul>
+<li><b>Demo machine.</b> My laptop's battery is weak. The app runs on any Windows laptop:
+<ul>
+<li>install Python 3.13, get the repository, and double-click <code>run_demo.bat</code>;</li>
+<li>the first run needs internet (about 10 minutes of installing, plus a 100 MB model download on the first image case);</li>
+<li>scikit-learn must be exactly 1.10.0, or the saved models will not load.</li>
+</ul>
+Do a full rehearsal on the friend's laptop the day before.</li>
+<li><b>Automated test.</b> The API test passed all 84 checks on 19 December. It was re-run on 2 January after the lesion finder was added, and <b>all 95 checks passed</b>. It tests that the app works (status codes, clear errors for bad input, probabilities in range, the fusion arithmetic), not accuracy. Run it on the demo laptop too: <code>python tests/smoke_test.py</code>.</li>
+<li><b>Slides not previewed.</b> The presentation was generated by a script and could not be previewed on my laptop. Open it once and fix any layout problem by hand.</li>
+</ul>
+
+<h2>9. What we are working towards</h2>
+<h3>Before the review (next two days)</h3>
+<ul>
+<li>Rehearse the demo from <code>START_HERE.md</code> (about 10 minutes) and the 14-slide presentation.</li>
+<li>Split the questions so that each of us owns some of the modules:
+<ul>
+<li>risk factors + fusion;</li>
+<li>ultrasound + lesion finder;</li>
+<li>mammogram + blood (the failures and why);</li>
+<li>biopsy RNA + lymph-node slides + explanations.</li>
+</ul>
+Read that module's results file and its section of <code>docs/REPORT.md</code>.</li>
+</ul>
+<h3>After the review</h3>
+<ol>
+<li>Finish the 3-site mammography run, and find more mammography sites with normal images (INbreast on request; VinDr-Mammo needs credentialing).</li>
+<li>Fine-tune the image backbones instead of using frozen features (ultrasound first; the script is ready).</li>
+<li>Teach the lesion finder to say "no lesion" on normal images.</li>
+<li>Approach a hospital for a small same-patient, multi-modal cohort, then fit and test the fusion jointly. This is the single most important step for the project's central claim.</li>
+</ol>
+
+<h2>10. Where everything is</h2>
+<table class="keep"><thead><tr><th style="width:30%">What</th><th>Where</th></tr></thead>
+<tr><td>Repository (private)</td><td>github.com/badrinathnandaluri/unicancer-ai (ask me for access); an offline zip on my laptop</td></tr>
+<tr><td>How to run + demo script</td><td><code>START_HERE.md</code></td></tr>
+<tr><td>Presentation</td><td><code>docs/UNICANCER_AI_review.pptx</code> (14 slides, speaker notes)</td></tr>
+<tr><td>Technical report</td><td><code>docs/REPORT.md</code></td></tr>
+<tr><td>Full history, including dead ends</td><td><code>WORKLOG.md</code></td></tr>
+<tr><td>Every number</td><td><code>results_*.md</code> (also in the app's Evidence tab)</td></tr>
+<tr><td>Raw data</td><td>external drive (H:), not in the repository; the app does not need it</td></tr>
+</table>
+
+</body></html>
