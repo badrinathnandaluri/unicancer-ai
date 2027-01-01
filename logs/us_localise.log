@@ -1,0 +1,54 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[   227s] L0 busi 200/780
+[   428s] L0 busi 400/780
+[   629s] L0 busi 600/780
+[   833s] L0 busi: 780 images, 647 with a lesion mask, 133 normal
+[  1026s] L0 breast 200/256
+[  1092s] L0 breast: 256 images, 252 with a lesion mask, 4 normal
+[  1276s] L0 busbra 200/1875
+[  1468s] L0 busbra 400/1875
+[  1654s] L0 busbra 600/1875
+[  1856s] L0 busbra 800/1875
+[  2045s] L0 busbra 1000/1875
+[  2197s] L0 busbra 1200/1875
+[  2355s] L0 busbra 1400/1875
+[  2532s] L0 busbra 1600/1875
+[  2695s] L0 busbra 1800/1875
+[  2804s] L0 busbra: 1875 images, 1875 with a lesion mask, 0 normal
+[  2805s] L1 held out: busi; train ['breast', 'busbra']
+[  2973s]    PCA 256 channels keep 84.2% of the variance
+[  3240s]    epoch 1/20 loss 1.317
+[  3693s]    epoch 11/20 loss 0.486
+[  4088s]    epoch 20/20 loss 0.419
+[  4225s]    scored 200/780
+[  4313s]    scored 400/780
+[  4376s]    scored 600/780
+[  4435s]    busi: median IoU 0.56, IoU>=0.5 58.3%, pointing 86.1%; AUC manual 0.884 auto 0.834
+[  4435s] L1 held out: breast; train ['busi', 'busbra']
+[  4489s]    PCA 256 channels keep 83.2% of the variance
+[  4577s]    epoch 1/20 loss 1.415
+[  4848s]    epoch 11/20 loss 0.542
+[  5092s]    epoch 20/20 loss 0.474
+[  5169s]    scored 200/256
+[  5184s]    breast: median IoU 0.60, IoU>=0.5 60.7%, pointing 86.9%; AUC manual 0.778 auto 0.714
+[  5184s] L1 held out: busbra; train ['busi', 'breast']
+[  5215s]    PCA 256 channels keep 81.8% of the variance
+[  5247s]    epoch 1/20 loss 1.687
+[  5355s]    epoch 11/20 loss 0.679
+[  5455s]    epoch 20/20 loss 0.623
+[  5580s]    scored 200/1875
+[  5656s]    scored 400/1875
+[  5733s]    scored 600/1875
+[  5810s]    scored 800/1875
+[  5887s]    scored 1000/1875
+[  5964s]    scored 1200/1875
+[  6042s]    scored 1400/1875
+[  6119s]    scored 1600/1875
+[  6198s]    scored 1800/1875
+[  6229s]    busbra: median IoU 0.43, IoU>=0.5 39.4%, pointing 89.3%; AUC manual 0.795 auto 0.753
+[  6229s] L1 held out: all; train ['busi', 'breast', 'busbra']
+[  6284s]    PCA 256 channels keep 82.9% of the variance
+[  6372s]    epoch 1/20 loss 1.295
+[  6637s]    epoch 11/20 loss 0.538
+[  6878s]    epoch 20/20 loss 0.478
+[  6896s] wrote D:/git practice/unicancer-ai/results_ultrasound_localise.md

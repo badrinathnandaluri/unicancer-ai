@@ -100,6 +100,18 @@ post("/api/us/predict", {"image": data_url(img)}, 422)
 r = post("/api/us/predict", {"image": data_url(img), "lesion_box": us[0]["lesion_box"]}).json()
 check(is_prob(r["p"]) and r["explanation"].get("crop_box"), "ultrasound upload with box scored, crop returned")
 get("/api/us/cases/nope", 404)
+if get("/api/info").json()["modules"]["ultrasound"]["finder"]:  # lesion finder (only once its model is built)
+    f = post("/api/us/locate", {"image": data_url(img)}).json()
+    w, h = img.size
+    check(len(f["box"]) == 4 and 0 <= f["box"][0] < f["box"][2] <= w and 0 <= f["box"][1] < f["box"][3] <= h, "finder box inside the image")
+    check(is_prob(f["max_p"]) and f["map"].startswith("data:image/png") and f["message"], "finder returns confidence, map and message")
+    r = post("/api/us/predict", {"image": data_url(img), "lesion_box": f["box"]}).json()
+    check(is_prob(r["p"]), "found box can be scored like a drawn box")
+    f = get(f"/api/us/cases/{us[0]['id']}/locate").json()
+    check("finder without" in f["model"] and is_prob(f["p_with_found_box"]) and 0 <= f["iou_with_reader_box"] <= 1,
+          "demo finder never saw the hospital; IoU and both scores returned")
+    get("/api/us/cases/nope/locate", 404)
+    post("/api/us/locate", {"image": "not an image"}, 422)
 
 # ---- mammogram (whole image)
 m = get("/api/mammo").json()

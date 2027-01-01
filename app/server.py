@@ -37,6 +37,7 @@ EVIDENCE = {
     "healthy": ("Tissue RNA: TCGA + GTEx healthy donors", "results_healthy.md"),
     "ultrasound_lodo": ("Ultrasound: three hospitals, lesion region vs whole image", "results_ultrasound_lodo.md"),
     "ultrasound_lodo_extra": ("Ultrasound: penalty chosen on training hospitals (current model)", "results_ultrasound_lodo_extra.md"),
+    "ultrasound_localise": ("Ultrasound: lesion finder (no box needed), tested on unseen hospitals", "results_ultrasound_localise.md"),
     "ultrasound_dino": ("Ultrasound: DINOv2 vs ResNet50 features", "results_ultrasound_dino.md"),
     "ultrasound": ("Ultrasound: first model, BUSI only + external tests", "results_ultrasound.md"),
     "fusion_check": ("Fusion check: AI + radiologist BI-RADS on the same women", "results_fusion_check.md"),
@@ -82,6 +83,16 @@ def us():
         from ultrasound import UltrasoundPredictor
         _us["p"] = UltrasoundPredictor(M(US_BUNDLE))
     return _us["p"]
+
+
+FINDER = M("us_localiser_v1.pt")
+
+
+def finder():
+    if "f" not in _us:
+        from us_localiser import LesionFinder
+        _us["f"] = LesionFinder(FINDER, us().net)  # shares the ResNet50 (its first three stages)
+    return _us["f"]
 
 
 def mammo():
@@ -159,7 +170,7 @@ def info():
         "tissue_rna": {"version": detector.version, "n_train": b["n_train"], "n_model_genes": int(len(detector.model_gene_idx)),
                        "n_gene_table": int(len(detector.ens)), "evidence": b["evidence"]},
         "ultrasound": {"available": os.path.exists(M(US_BUNDLE)), "n_demo": len(US_DEMO), "bundle": US_BUNDLE,
-                       "needs_lesion_box": US_BUNDLE.startswith("ultrasound_roi")},
+                       "needs_lesion_box": US_BUNDLE.startswith("ultrasound_roi"), "finder": os.path.exists(FINDER)},
         "slides": {"available": bool(SLIDES)},
         "mammo": {"available": bool(MAMMO) and os.path.exists(M("mammo_v1.joblib")), "n_demo": len(MAMMO_BY_ID),
                   "finding_available": bool(MAMMO_ROI) and os.path.exists(M("mammo_roi_v1.joblib"))},
@@ -261,16 +272,61 @@ class ImageIn(BaseModel):
     lesion_box: list[float] | None = None  # x0, y0, x1, y1 in image pixels (needed by the lesion-ROI model)
 
 
-@app.post("/api/us/predict")
-def us_predict(body: ImageIn):
+def _decode_image(data):
     try:
-        raw = base64.b64decode(body.image.split(",", 1)[-1])
-        im = Image.open(io.BytesIO(raw))
+        im = Image.open(io.BytesIO(base64.b64decode(data.split(",", 1)[-1])))
         im.load()
     except Exception:
         raise HTTPException(422, "Could not read the image. Send a PNG or JPEG.")
     if max(im.size) > 6000:
         raise HTTPException(422, "Image too large.")
+    return im
+
+
+def _iou(a, b):
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0]) + 1)
+    iy = max(0, min(a[3], b[3]) - max(a[1], b[1]) + 1)
+    inter = ix * iy
+    return inter / ((a[2] - a[0] + 1) * (a[3] - a[1] + 1) + (b[2] - b[0] + 1) * (b[3] - b[1] + 1) - inter)
+
+
+class ImageOnly(BaseModel):
+    image: str  # data URL or base64 PNG/JPEG
+
+
+@app.post("/api/us/locate")
+def us_locate(body: ImageOnly):
+    """proposes the lesion box for an uploaded image (the reader then accepts it or draws their own)."""
+    if not os.path.exists(FINDER):
+        raise HTTPException(404, "lesion finder not built yet")
+    return finder().find(_decode_image(body.image))
+
+
+@lru_cache(maxsize=128)
+def _us_locate_case(case_id):
+    c = US_BY_ID[case_id]
+    im = Image.open(D("us_demo", c["file"]))
+    rb = c.get("lesion_box")
+    r = finder().find(im, cohort=c.get("cohort"), ref_box=rb)
+    r["p_with_found_box"] = us().predict_image(im, lesion_box=r["box"], cohort=c.get("cohort"))["p"]
+    r["p_with_reader_box"] = _us_case(case_id)["p"]
+    r["iou_with_reader_box"] = round(_iou(r["box"], rb), 3) if rb else None
+    return r
+
+
+@app.get("/api/us/cases/{case_id}/locate")
+def us_case_locate(case_id: str):
+    """demo case: what the finder that never saw this hospital proposes, and the score with its box."""
+    if case_id not in US_BY_ID:
+        raise HTTPException(404, "unknown case")
+    if not os.path.exists(FINDER):
+        raise HTTPException(404, "lesion finder not built yet")
+    return _us_locate_case(case_id)
+
+
+@app.post("/api/us/predict")
+def us_predict(body: ImageIn):
+    im = _decode_image(body.image)
     b = body.lesion_box
     if b is not None and (len(b) != 4 or b[2] - b[0] < 8 or b[3] - b[1] < 8):
         raise HTTPException(422, "The lesion box must be x0, y0, x1, y1 and at least 8 pixels each way.")

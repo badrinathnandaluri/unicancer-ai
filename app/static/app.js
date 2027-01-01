@@ -153,15 +153,26 @@ function markLesion(host, dataURL) {
     const img = new Image();
     img.onload = () => {
       const W = Math.min(420, img.width), sc = W / img.width, H = Math.round(img.height * sc);
-      host.innerHTML = `<p class="muted">Drag a box around the lesion, then press <b>Score this lesion</b>.</p>
+      const canFind = INFO.modules.ultrasound.finder;
+      host.innerHTML = `<p class="muted">Drag a box around the lesion${canFind ? ', or let the lesion finder propose one' : ''}, then press <b>Score this lesion</b>.</p>
         <canvas width="${W}" height="${H}" style="cursor:crosshair;max-width:100%;border:1px solid var(--line)"></canvas>
-        <div><button class="btn small" disabled>Score this lesion</button> <button class="btn ghost small">Cancel</button></div>`;
-      const cv = host.querySelector('canvas'), ctx = cv.getContext('2d'), [ok, cancel] = host.querySelectorAll('button');
-      let a = null, box = null;
-      const draw = () => { ctx.drawImage(img, 0, 0, W, H); if (box) { ctx.strokeStyle = '#f5c518'; ctx.lineWidth = 2; ctx.strokeRect(box[0], box[1], box[2] - box[0], box[3] - box[1]); } };
+        <p class="muted" id="find-msg"></p>
+        <div><button class="btn small" disabled>Score this lesion</button> <button class="btn ghost small">Cancel</button>${canFind ? ' <button class="btn ghost small">Find it for me</button>' : ''}</div>`;
+      const cv = host.querySelector('canvas'), ctx = cv.getContext('2d'), [ok, cancel, find] = host.querySelectorAll('button');
+      let a = null, box = null, auto = false;
+      const draw = () => { ctx.drawImage(img, 0, 0, W, H); if (box) { ctx.strokeStyle = auto ? '#28dce6' : '#f5c518'; ctx.lineWidth = 2; ctx.strokeRect(box[0], box[1], box[2] - box[0], box[3] - box[1]); } };
+      if (find) find.onclick = async () => {
+        find.disabled = true; host.querySelector('#find-msg').textContent = 'Looking for the lesion…';
+        try {
+          const r = await post('/api/us/locate', { image: dataURL });
+          box = r.box.map(v => v * sc); auto = true; draw(); ok.disabled = false;
+          host.querySelector('#find-msg').textContent = r.message + ' (cyan box; drag to replace it)';
+        } catch (e) { host.querySelector('#find-msg').textContent = e.message; }
+        find.disabled = false;
+      };
       const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
       draw();
-      cv.onmousedown = e => { a = pos(e); box = null; ok.disabled = true; };
+      cv.onmousedown = e => { a = pos(e); box = null; auto = false; ok.disabled = true; };
       cv.onmousemove = e => { if (!a) return; const b = pos(e); box = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; draw(); };
       cv.onmouseup = () => { a = null; ok.disabled = !(box && box[2] - box[0] > 4 && box[3] - box[1] > 4); };
       ok.onclick = () => resolve({ image: dataURL, lesion_box: box.map(v => Math.round(v / sc)) });
@@ -369,6 +380,22 @@ async function openUS(id, el) {
     $('#us-truth').innerHTML = `<button class="btn ghost small" id="us-rev">Reveal biopsy / reference label</button><div id="us-t" class="truth hidden">
       True label: <b>${esc(r.truth.label)}</b>. ${(r.p >= .5) === r.truth.is_malignant ? '<span class="right">The model was right.</span>' : '<span class="wrong">The model was wrong on this case.</span>'}</div>`;
     $('#us-rev').onclick = () => { $('#us-t').classList.remove('hidden'); $('#us-rev').remove(); };
+    if (INFO.modules.ultrasound.finder) {
+      $('#us-view').insertAdjacentHTML('beforeend', `<div class="card" id="us-find"><h2>Could the system find this lesion itself?</h2>
+        <p class="muted">The box above came from the radiologist's outline. The lesion finder looks for the lesion without it; for this case it is the finder trained on the other two hospitals.</p>
+        <button class="btn ghost small" id="us-find-go">Run the lesion finder</button><div id="us-find-out"></div></div>`);
+      $('#us-find-go').onclick = async () => {
+        $('#us-find-go').disabled = true; $('#us-find-out').innerHTML = '<p class="muted">Looking…</p>';
+        try {
+          const f = await api('/api/us/cases/' + encodeURIComponent(id) + '/locate');
+          $('#us-find-out').innerHTML = `<img class="us" src="${f.map}"><p>${esc(f.message)}</p>
+            <table><tr><th></th><th>Radiologist's box</th><th>Finder's box</th></tr>
+            <tr><td>Malignancy score</td><td>${pct(f.p_with_reader_box)}</td><td>${pct(f.p_with_found_box)}</td></tr>
+            <tr><td>Overlap of the two boxes (IoU)</td><td colspan="2">${f.iou_with_reader_box === null ? '—' : f.iou_with_reader_box.toFixed(2)}</td></tr></table>
+            <p class="muted">${esc(f.method)}. ${esc(f.model)}. <a href="#" onclick="show('evidence'); loadEv('ultrasound_localise'); return false;">How well does it work?</a></p>`;
+        } catch (e) { $('#us-find-out').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+      };
+    }
   } catch (e) { $('#us-view').innerHTML = `<div class="card err">${esc(e.message)}</div>`; }
 }
 
@@ -443,7 +470,7 @@ async function renderNodes() {
   $('#tab-nodes').innerHTML = `<div class="card"><h2>Has the cancer spread to a lymph node?</h2>
     <p>${esc(S.description)}</p><div class="stats">${S.summary.map(r => `<div class="stat"><span class="muted">${esc(r.name)}</span><b>${esc(r.value)}</b><span class="muted">${esc(r.note || '')}</span></div>`).join('')}</div></div>
     ${S.maps && Object.keys(S.maps).length ? `<div class="card"><h2>Why: where the model looked</h2><p class="muted">${esc(S.maps_note || '')}</p>
-      <p class="muted"><b>Is the map right?</b> Against pathologists' tumour outlines the model never saw, the most-attended patch is tumour in 65% of slides (100% of macro-metastases) vs 4.9% by chance; removing the top 1% of patches flips half the positive slides, removing 1% at random flips none. <a href="#" onclick="show('evidence'); loadEv('explanations'); return false;">Details</a></p>
+      <p class="muted"><b>Is the map right?</b> Against pathologists' tumour outlines the model never saw, the most-attended patch is tumour in 65% of slides (100% of macro-metastases) vs 4.9% by chance, and in 58% with models that never saw the slide's hospital; removing the top 1% of patches flips half the positive slides, removing 1% at random flips none. <a href="#" onclick="show('evidence'); loadEv('explanations'); return false;">Details</a></p>
       <select id="n-map">${Object.entries(S.maps).map(([k, v]) => `<option value="${esc(k)}">${esc(k)} · score ${pct(v.score)}</option>`).join('')}</select>
       <label class="muted"><input type="checkbox" id="n-maprev"> reveal label</label><div id="n-mapview" style="margin-top:10px"></div></div>` : ''}
     <div class="card"><h2>Every slide, scored by a model that never saw its hospital</h2>
