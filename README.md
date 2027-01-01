@@ -1,5 +1,7 @@
 # UNICANCER AI: multi-modal breast cancer evidence system with explanations
 
+**New here? Read [START_HERE.md](START_HERE.md)**: how to run the app on any laptop, the review demo script, and where the presentation (`docs/UNICANCER_AI_review.pptx`) and report (`docs/REPORT.md`) are.
+
 UNICANCER AI estimates how likely it is that a woman has breast cancer by combining several kinds of evidence, the way a clinician combines test results. Each module is a separate model, trained on public data, tested on data it never saw (other hospitals, labs or countries wherever that was possible), and each explains its own output. A fusion layer turns each module's score into a likelihood ratio and updates the probability step by step. A waterfall chart shows how much each result moved it.
 
 It is a research prototype, not a medical device. The full write-up (design, methods, results, explanation tests, limitations) is in [`docs/REPORT.md`](docs/REPORT.md).
@@ -52,6 +54,8 @@ Every number below is from data the model did not train on. The `results_*.md` f
 ```
 python -P -E -m uvicorn --app-dir app server:app --port 8765
 ```
+
+On a new laptop: `pip install -r requirements.txt` first (Python 3.13), or double-click `run_demo.bat` on Windows.
 
 Then open http://127.0.0.1:8765. The tabs are Overview, Person work-up (fusion waterfall), Mammogram, Ultrasound, Tissue RNA, Lymph nodes, Blood (negative result) and Evidence (all results files).
 

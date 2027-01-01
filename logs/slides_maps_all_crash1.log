@@ -1,0 +1,55 @@
+patient_004_node_4 itc 0.085
+patient_005_node_3 itc 0.101
+patient_005_node_4 itc 0.165
+patient_006_node_2 itc 0.097
+patient_006_node_4 itc 0.122
+patient_007_node_4 micro 0.464
+patient_008_node_0 micro 0.127
+patient_009_node_0 itc 0.052
+patient_009_node_1 micro 0.997
+patient_010_node_0 micro 0.47
+patient_010_node_4 micro 1.0
+patient_011_node_0 micro 0.999
+patient_012_node_0 macro 1.0
+patient_013_node_2 macro 0.235
+patient_013_node_3 macro 0.999
+patient_013_node_4 micro 0.988
+patient_014_node_2 macro 1.0
+patient_014_node_3 itc 0.131
+patient_014_node_4 macro 1.0
+patient_015_node_1 macro 0.999
+patient_015_node_2 macro 0.53
+patient_015_node_4 itc 0.11
+patient_016_node_0 macro 0.999
+patient_016_node_1 itc 0.073
+patient_017_node_1 itc 0.094
+patient_017_node_2 macro 0.999
+patient_017_node_3 macro 0.998
+patient_017_node_4 micro 0.998
+patient_018_node_1 micro 0.998
+patient_018_node_2 micro 0.999
+patient_018_node_3 macro 0.693
+patient_018_node_4 itc 0.942
+patient_019_node_0 macro 1.0
+patient_019_node_1 macro 0.999
+patient_019_node_2 macro 0.999
+patient_019_node_3 macro 1.0
+patient_000_node_0 negative 0.158
+patient_000_node_1 negative 0.108
+patient_000_node_2 negative 0.116
+patient_000_node_3 negative 0.094
+patient_000_node_4 negative 0.275
+patient_001_node_0 negative 0.104
+maps 86
+Traceback (most recent call last):
+  File "D:\git practice\unicancer-ai\scripts\slides_attention_maps.py", line 112, in <module>
+    main(int(c))
+    ~~~~^^^^^^^^
+  File "D:\git practice\unicancer-ai\scripts\slides_attention_maps.py", line 69, in main
+    m = train_abmil(d, tr, pos[tr].astype(int))
+  File "D:\git practice\unicancer-ai\scripts\slides_camelyon.py", line 117, in train_abmil
+    logit, _ = m(bag(d, idx[k], True, rng))
+                 ~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\git practice\unicancer-ai\scripts\slides_camelyon.py", line 102, in bag
+    x = d["P"][d["off"][i]:d["off"][i + 1]].astype(np.float32)
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 8.63 MiB for an array with shape (17683, 128) and data type float32

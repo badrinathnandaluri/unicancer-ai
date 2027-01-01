@@ -1,0 +1,16 @@
+# Exact versions used to build and test the app (Python 3.13, Windows).
+# scikit-learn must be exactly 1.10.0: the saved models were pickled with it.
+fastapi==0.115.8
+uvicorn==0.34.0
+pydantic==2.13.4
+httpx==0.28.1
+numpy==2.4.6
+pandas==2.2.3
+scipy==1.15.1
+scikit-learn==1.10.0
+joblib==1.6.0
+pillow==13.0.0
+openpyxl==3.1.5
+h5py==3.16.0
+torch==2.9.1
+timm==1.0.32

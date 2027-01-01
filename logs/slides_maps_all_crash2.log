@@ -1,0 +1,61 @@
+patient_020_node_1 micro 0.218
+patient_020_node_2 micro 0.916
+patient_020_node_4 macro 0.997
+patient_021_node_0 macro 0.997
+patient_021_node_1 macro 1.0
+patient_021_node_3 micro 0.119
+patient_021_node_4 micro 0.861
+patient_022_node_0 micro 0.998
+patient_022_node_1 micro 0.998
+patient_022_node_4 macro 1.0
+patient_024_node_1 itc 0.07
+patient_024_node_2 itc 0.063
+patient_024_node_4 itc 0.198
+patient_026_node_0 itc 0.101
+patient_026_node_1 micro 0.161
+patient_026_node_2 macro 0.633
+patient_026_node_3 micro 0.999
+patient_026_node_4 macro 1.0
+patient_027_node_0 micro 0.982
+patient_027_node_2 micro 0.983
+patient_027_node_4 micro 0.394
+patient_028_node_0 micro 0.133
+patient_028_node_1 micro 0.998
+patient_028_node_2 macro 1.0
+patient_028_node_3 micro 0.995
+patient_029_node_0 micro 0.076
+patient_029_node_1 macro 0.999
+patient_029_node_2 itc 0.104
+patient_029_node_3 macro 0.985
+patient_030_node_4 micro 0.069
+patient_032_node_1 micro 0.909
+patient_033_node_1 macro 0.564
+patient_033_node_2 micro 1.0
+patient_033_node_3 micro 0.799
+patient_034_node_3 macro 0.999
+patient_036_node_3 micro 0.917
+patient_037_node_1 itc 0.076
+patient_038_node_0 micro 0.981
+patient_038_node_2 micro 0.144
+patient_038_node_4 itc 0.146
+patient_039_node_0 macro 0.999
+patient_039_node_1 micro 0.133
+patient_020_node_0 negative 0.684
+patient_020_node_3 negative 0.094
+patient_021_node_2 negative 0.057
+patient_022_node_2 negative 0.124
+patient_022_node_3 negative 0.874
+patient_023_node_0 negative 0.074
+maps 134
+Traceback (most recent call last):
+  File "D:\git practice\unicancer-ai\scripts\slides_attention_maps.py", line 112, in <module>
+    main(int(c))
+    ~~~~^^^^^^^^
+  File "D:\git practice\unicancer-ai\scripts\slides_attention_maps.py", line 69, in main
+    m = train_abmil(d, tr, pos[tr].astype(int))
+  File "D:\git practice\unicancer-ai\scripts\slides_camelyon.py", line 117, in train_abmil
+    logit, _ = m(bag(d, idx[k], True, rng))
+                 ~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\git practice\unicancer-ai\scripts\slides_camelyon.py", line 102, in bag
+    x = d["P"][d["off"][i]:d["off"][i + 1]].astype(np.float32)
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 1.28 MiB for an array with shape (2626, 128) and data type float32
